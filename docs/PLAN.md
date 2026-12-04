@@ -2,6 +2,13 @@
 
 2026-12-05. The product: [PROPOSAL.md](PROPOSAL.md). The sources: [RESEARCH.md](RESEARCH.md).
 
+> **Changed by the second research round.** The steps in section 2 are no
+> longer the start. First comes the test in [VERDICT.md](VERDICT.md) section 5:
+> the mockup ([MOCKUP_PLAN.md](MOCKUP_PLAN.md)), then four weeks of a weekly
+> lesson written by hand. If that passes, the build order is: the fact bank and
+> its check, the weekly lesson, the reader test for any text, and the course
+> (steps 2 to 10 below) last. Sections 1, 3, 4 and 5 still hold.
+
 ## 1. The owner's decisions before building
 
 | # | Decision | Recommendation |

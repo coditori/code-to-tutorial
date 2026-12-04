@@ -3,6 +3,12 @@
 2026-12-05. Sources and how each fact was checked: [RESEARCH.md](RESEARCH.md).
 Build steps and open decisions: [PLAN.md](PLAN.md).
 
+> **Read [VERDICT.md](VERDICT.md) first.** A second research round found that
+> about 75% of this proposal's parts exist somewhere, that the full course is
+> the crowded part, and that the open part is the check and the weekly lesson.
+> This document stays as the picture of the whole product; the order in which
+> it would be built has changed.
+
 ## 1. In short
 
 **What it is.** A set of agent skills. A person runs one command in a repo. The

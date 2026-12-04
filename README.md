@@ -10,11 +10,14 @@ Copilot second). It needs no extra API key and no server.
 
 ## Status
 
-Proposal stage. Nothing is built yet. This repo holds the proposal, the research
-behind it and the plan.
+Proposal stage. Nothing is built yet. A second research round narrowed the
+first product: a checked fact bank for a repo and a weekly "what changed"
+lesson come first, the full course last, and only if a small test says yes.
 
 | File | What it holds |
 |---|---|
+| [docs/VERDICT.md](docs/VERDICT.md) | **Read first.** How much of the idea exists (in percent), what does not exist, whether it is worth working on, and the test with its stop points |
+| [docs/MOCKUP_PLAN.md](docs/MOCKUP_PLAN.md) | The first step: a hand-written HTML mockup about an invented project, and the test with five people |
 | [docs/PROPOSAL.md](docs/PROPOSAL.md) | The product: who it is for, how it is used, how a course is built, checked and updated, what the first version holds |
 | [docs/RESEARCH.md](docs/RESEARCH.md) | What exists already, what the research says, every source with a mark for how it was checked |
 | [docs/PLAN.md](docs/PLAN.md) | The build steps for the first version, how the tool itself is tested, the scale program, the owner's open decisions |
