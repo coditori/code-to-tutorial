@@ -12,13 +12,33 @@ Copilot second). It needs no extra API key and no server.
 
 The owner decided on 2026-12-05 to build it for his own use first
 ([docs/DIRECTION.md](docs/DIRECTION.md)): lessons asked for or offered after
-work, at a chosen depth, kept per project, with a profile and badges. A mockup
-of the reader's side exists; no lesson is generated yet.
+work, at a chosen depth, kept per project, with a profile and badges.
 
-Open `mockup/index.html` in a browser (no server, no install).
+The first course was built the same day, on a real repository: 19 lessons and
+one weekly lesson, 703 statements each with a quote from the repo, checked by
+a second agent ([docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md),
+section 7). The build was run by hand from the steps in
+`skills/tutorial-build/SKILL.md`; it is not yet a plugin that installs.
+
+```bash
+python3 scripts/scan.py <repo> --dir <folder>        # what the repo holds; with a map, what each part is
+python3 scripts/validate.py <repo> --dir <folder>    # the format's rules; every quote looked up in its file
+python3 scripts/assemble.py <repo> --dir <folder>    # site/index.html + data.js, REPORT.md, OPEN_QUESTIONS.md
+node tests/viewer_check.cjs [<folder>/site]          # every screen at six sizes (needs Playwright; PLAYWRIGHT=<path>)
+```
+
+Open `tests/fixtures/sample/` with `viewer/index.html` beside its `data.js`
+to see the viewer on a small invented course, or `mockup/index.html` for the
+first hand-written mockup.
 
 | File | What it holds |
 |---|---|
+| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | The plugin's pieces, the build step by step, decisions, milestones, weak points, and the first run's results |
+| [skills/tutorial-build/](skills/tutorial-build/) | The build's steps (`SKILL.md`) and the course format (`references/format.md`) |
+| [agents/](agents/) | The lesson writer's and the claim checker's rules |
+| [scripts/](scripts/) | `scan.py`, `validate.py`, `assemble.py`: standard library only, no model |
+| [viewer/](viewer/) | The reader's side: one HTML file that reads a course's `data.js` |
+| [tests/](tests/) | The viewer's check and its small test course |
 | [docs/DIRECTION.md](docs/DIRECTION.md) | **Read first.** The decision to build it, what the owner added, the order of work |
 | [mockup/](mockup/) | The mockup (`index.html`) and the invented project it teaches (`TRUTH.md`) |
 | [docs/VERDICT.md](docs/VERDICT.md) | How much of the idea exists (in percent), what does not exist, whether it is worth working on, and the test with its stop points |
