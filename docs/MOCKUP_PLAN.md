@@ -177,3 +177,29 @@ next day the owner asks who opened it.
 Stage 2 of [VERDICT.md](VERDICT.md): four weeks of a weekly lesson about
 carbitrage, written and checked by one agent session each week, shown in this
 same page with the content object replaced. Still no product.
+
+## As built (2026-12-05)
+
+`mockup/index.html`, one file, and `mockup/TRUTH.md`. It follows
+[DIRECTION.md](DIRECTION.md), so it differs from the plan above:
+
+- **Depth, not roles.** Every lesson has Quick, Normal and Deep. Deep adds file
+  and function names.
+- **Ask for a lesson** on the project's page, with a depth and "with a quiz".
+  The mockup has ready lessons for three questions and says so for any other.
+- **The agent's offer** after work is its own screen (`#/agent`): lesson and
+  quiz, lesson only, not now.
+- **Two projects** (Parcel Point, and Shop Billing of another team) and a **Me**
+  screen: sign-in (a name only, no Google yet), progress per project, nine
+  badges, a streak, and switches for quizzes, badges, look and the week.
+- **No word cards and no spaced repetition yet.**
+- Three kinds of question: pick one, tap the part on the map, put steps in order.
+- Statements show the file they come from; a tap shows an excerpt. One section
+  is marked "Not documented".
+
+Checked with a headless browser at 320, 375, 390, 402, 768 and 1280 px, at
+depth Quick and Deep, in week 1 and 2: 23 addresses each, no script error, no
+sideways scroll, every tap target 44 px or more on the phone sizes; and one
+task walked through on a phone (test, ask, lesson, quiz, week, map, sign-in,
+dark, switches off). Not checked: Safari, a real phone, a screen reader.
+Steps M9 and M10 (the five testers) are not done.

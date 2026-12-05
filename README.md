@@ -10,13 +10,18 @@ Copilot second). It needs no extra API key and no server.
 
 ## Status
 
-Proposal stage. Nothing is built yet. A second research round narrowed the
-first product: a checked fact bank for a repo and a weekly "what changed"
-lesson come first, the full course last, and only if a small test says yes.
+The owner decided on 2026-12-05 to build it for his own use first
+([docs/DIRECTION.md](docs/DIRECTION.md)): lessons asked for or offered after
+work, at a chosen depth, kept per project, with a profile and badges. A mockup
+of the reader's side exists; no lesson is generated yet.
+
+Open `mockup/index.html` in a browser (no server, no install).
 
 | File | What it holds |
 |---|---|
-| [docs/VERDICT.md](docs/VERDICT.md) | **Read first.** How much of the idea exists (in percent), what does not exist, whether it is worth working on, and the test with its stop points |
+| [docs/DIRECTION.md](docs/DIRECTION.md) | **Read first.** The decision to build it, what the owner added, the order of work |
+| [mockup/](mockup/) | The mockup (`index.html`) and the invented project it teaches (`TRUTH.md`) |
+| [docs/VERDICT.md](docs/VERDICT.md) | How much of the idea exists (in percent), what does not exist, whether it is worth working on, and the test with its stop points |
 | [docs/MOCKUP_PLAN.md](docs/MOCKUP_PLAN.md) | The first step: a hand-written HTML mockup about an invented project, and the test with five people |
 | [docs/PROPOSAL.md](docs/PROPOSAL.md) | The product: who it is for, how it is used, how a course is built, checked and updated, what the first version holds |
 | [docs/RESEARCH.md](docs/RESEARCH.md) | What exists already, what the research says, every source with a mark for how it was checked |

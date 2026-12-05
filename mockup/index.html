@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>code to tutorial: mockup</title>
+<style>
+:root{
+  --bg:#f3f4f7;--card:#ffffff;--text:#15171c;--muted:#565d6d;--line:#e2e5eb;
+  --accent:#1d4ed8;--on-accent:#ffffff;--accent-soft:#e7edfd;
+  --good:#166534;--good-soft:#e6f4ea;--bad:#b42318;--bad-soft:#fdecea;
+  --warn:#8a4b06;--warn-soft:#fdf1dc;--code:#eef0f4;
+  --edge:16px;--r:14px;--bar:60px;
+}
+:root[data-theme="dark"]{
+  --bg:#0f1115;--card:#181b22;--text:#eceef3;--muted:#a3a9b8;--line:#2b303a;
+  --accent:#8fb0ff;--on-accent:#0b1020;--accent-soft:#1b2640;
+  --good:#6ee7a0;--good-soft:#12301f;--bad:#fca5a5;--bad-soft:#3a1717;
+  --warn:#fcd34d;--warn-soft:#33270c;--code:#222630;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1115;--card:#181b22;--text:#eceef3;--muted:#a3a9b8;--line:#2b303a;
+    --accent:#8fb0ff;--on-accent:#0b1020;--accent-soft:#1b2640;
+    --good:#6ee7a0;--good-soft:#12301f;--bad:#fca5a5;--bad-soft:#3a1717;
+    --warn:#fcd34d;--warn-soft:#33270c;--code:#222630;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(var(--bar) + 24px)}
+a{color:var(--accent)}
+h1{font-size:1.5rem;line-height:1.25;margin:0 0 6px}
+h2{font-size:1.125rem;line-height:1.3;margin:0 0 8px}
+h3{font-size:1rem;margin:0 0 6px}
+p{margin:0 0 10px}
+p:last-child{margin-bottom:0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.875rem}
+code{background:var(--code);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:12px;border-radius:10px;overflow:auto;margin:0;line-height:1.45}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.top-in{max-width:760px;margin:0 auto;padding:0 var(--edge);height:52px;display:flex;align-items:center;gap:10px}
+.brand{font-weight:700;text-decoration:none;color:var(--text);white-space:nowrap}
+.tag{display:inline-block;font-size:.8125rem;line-height:1;padding:5px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.tag.good{background:var(--good-soft);color:var(--good)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.plain{background:var(--code);color:var(--muted)}
+.top nav{margin-left:auto;display:none;gap:4px}
+.top nav a{padding:8px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-weight:600}
+.top nav a.on{color:var(--accent);background:var(--accent-soft)}
+
+main{max-width:760px;margin:0 auto;padding:16px var(--edge) 0;outline:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 12px}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.crumb{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none;font-weight:600}
+.note{font-size:.875rem;color:var(--muted);margin:0 0 12px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;text-decoration:none;color:var(--text);cursor:pointer;text-align:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--accent);padding:0 4px;vertical-align:middle}
+.btn.block{display:flex;width:100%}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns .btn{flex:1 1 160px}
+
+.seg{display:inline-flex;background:var(--code);border-radius:12px;padding:3px;gap:2px;max-width:100%}
+.seg button{min-height:44px;padding:6px 14px;border:0;border-radius:10px;background:transparent;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+
+.list{list-style:none;margin:0;padding:0}
+.list li+li{border-top:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;text-decoration:none;color:var(--text)}
+.item .t{font-weight:600}
+.dot{flex:0 0 28px;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.8125rem;font-weight:700;color:var(--muted)}
+.dot.done{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.chev{color:var(--muted);flex:0 0 auto}
+
+.promise{background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:12px 0}
+.promise b{display:block;font-size:.8125rem;color:var(--accent);margin-bottom:2px}
+.sec{padding:14px 0;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0}
+.sec.unknown{background:var(--warn-soft);border:0;border-radius:12px;padding:12px 14px;margin:6px 0}
+.sec.unknown h3{color:var(--warn)}
+.sec.new h3::after{content:"New";margin-left:8px;font-size:.75rem;padding:2px 7px;border-radius:999px;background:var(--good-soft);color:var(--good);vertical-align:middle}
+.from{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:.8125rem;color:var(--muted)}
+.chip{min-height:44px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8125rem;cursor:pointer;color:var(--text);overflow-wrap:anywhere;text-align:left}
+.term{border:0;background:none;padding:0;color:var(--accent);font-weight:600;border-bottom:2px dotted var(--accent);cursor:pointer}
+
+.pic{background:var(--bg);border-radius:12px;padding:12px;margin:12px 0}
+.pic-cap{font-size:.8125rem;color:var(--muted);margin:0 0 8px}
+.grp{margin:0 0 10px}
+.grp:last-child{margin-bottom:0}
+.grp-n{font-size:.8125rem;font-weight:700;color:var(--muted);margin:0 0 6px}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.part{min-height:48px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;text-align:left;color:var(--text)}
+.part.hot{border-color:var(--accent);background:var(--accent-soft)}
+.part.ok{border-color:var(--good);background:var(--good-soft)}
+.part.no{border-color:var(--bad);background:var(--bad-soft)}
+.part small{display:block;font-weight:400;color:var(--muted);font-size:.75rem}
+.flow{list-style:none;margin:0;padding:0;counter-reset:f}
+.flow li{counter-increment:f;display:flex;gap:10px;align-items:flex-start;padding:6px 0;position:relative}
+.flow li::before{content:counter(f);flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:.8125rem;font-weight:700}
+.flow li:not(:last-child)::after{content:"";position:absolute;left:12px;top:32px;bottom:-6px;width:2px;background:var(--line)}
+.flow .who{display:block;font-size:.8125rem;color:var(--muted)}
+table.t{width:100%;border-collapse:collapse;font-size:.9375rem}
+table.t th,table.t td{text-align:left;vertical-align:top;padding:8px 8px 8px 0;border-top:1px solid var(--line)}
+table.t tr:first-child th{border-top:0;color:var(--muted);font-size:.8125rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.pair>div{background:var(--bg);border-radius:10px;padding:10px}
+.pair b{display:block;font-size:.8125rem;color:var(--muted);margin-bottom:2px}
+.pair .after{background:var(--good-soft)}
+.pair .after b{color:var(--good)}
+
+.q{font-size:1.125rem;font-weight:700;margin:6px 0 12px}
+.opts{display:grid;gap:8px}
+.opt{min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-align:left;cursor:pointer;font-weight:500}
+.opt.ok{border-color:var(--good);background:var(--good-soft)}
+.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+.opt:disabled{cursor:default;color:var(--text);opacity:1}
+.why{border-radius:12px;padding:12px 14px;margin:12px 0}
+.why.ok{background:var(--good-soft)}
+.why.no{background:var(--bad-soft)}
+.why b{display:block;margin-bottom:2px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 12px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.seq{list-style:none;margin:0 0 10px;padding:0;counter-reset:s}
+.seq li{counter-increment:s;padding:8px 10px;border-radius:10px;background:var(--accent-soft);margin-bottom:6px}
+.seq li::before{content:counter(s) ". ";font-weight:700}
+
+.ring{flex:0 0 auto}
+.ring text{font-size:11px;font-weight:700;fill:var(--text)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.badge{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card)}
+.badge .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--code);color:var(--muted);font-weight:700;margin-bottom:6px}
+.badge.on{border-color:var(--good)}
+.badge.on .ic{background:var(--good-soft);color:var(--good)}
+.badge b{display:block;font-size:.9375rem}
+.badge span{font-size:.8125rem;color:var(--muted)}
+.term-box{background:#0d1117;color:#e6edf3;border-radius:12px;padding:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.875rem;line-height:1.6;overflow-wrap:anywhere}
+.term-box .dim{color:#8b949e}
+.term-box .ask{border:1px solid #30363d;border-radius:10px;padding:12px;margin-top:10px;background:#161b22}
+.term-box .btn{background:#21262d;border-color:#30363d;color:#e6edf3}
+.term-box .btn.primary{background:#8fb0ff;border-color:#8fb0ff;color:#0b1020}
+input[type=text],textarea{width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+textarea{min-height:96px;resize:vertical}
+label.check{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+label.check input{width:20px;height:20px;accent-color:var(--accent)}
+.kv{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;flex-wrap:wrap}
+.kv+.kv{border-top:1px solid var(--line)}
+
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;height:var(--bar);padding-bottom:env(safe-area-inset-bottom)}
+.foot a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);font-size:.75rem;font-weight:600}
+.foot a.on{color:var(--accent)}
+.foot svg{width:22px;height:22px}
+
+dialog{border:0;padding:0;background:var(--card);color:var(--text);width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:86vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.sheet-in{padding:16px var(--edge) 24px}
+.sheet-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sheet-h h2{margin:0;flex:1}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--code);cursor:pointer;font-size:1.25rem;line-height:1}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + 14px);z-index:9;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:.9375rem;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+
+@media (min-width:768px){
+  body{padding-bottom:32px}
+  .foot{display:none}
+  .top nav{display:flex}
+  main{padding-top:24px}
+  h1{font-size:1.75rem}
+  dialog{width:520px;max-width:calc(100% - 32px);margin:auto;border-radius:18px}
+  #toast{bottom:24px}
+}
+@media (max-width:359px){.pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="#/">code to tutorial</a><span class="tag plain">mockup</span>
+  <nav aria-label="Main" id="topnav"></nav>
+</div></header>
+<main id="app" tabindex="-1"></main>
+<nav class="foot" aria-label="Main" id="footnav"></nav>
+<dialog id="sheet" aria-labelledby="sheet-t"><div class="sheet-in" id="sheet-b"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- content: the first draft of the course format ---------- */
+var PP={
+ id:'parcel-point',name:'Parcel Point',owner:'Your team',
+ line:'Customers pick up parcels in a shop with a code.',
+ checked:'Checked against the repo at commit 4c1e9a2',
+ groups:[{id:'see',name:'What people see'},{id:'mid',name:'The middle'},{id:'behind',name:'Behind'}],
+ parts:[
+  {id:'shop-page',name:'Shop page',group:'see',line:'The customer types a code and sees if the parcel is ready.',needs:['api'],files:['site/pickup.js']},
+  {id:'counter-app',name:'Counter app',group:'see',line:'The shop assistant registers parcels and hands them over.',needs:['api'],files:['counter/handover.js','counter/list.js']},
+  {id:'api',name:'API',group:'mid',line:'The one door to the data. Every screen asks it.',needs:['code-maker','queue','database'],files:['api/routes/']},
+  {id:'code-maker',name:'Code maker',group:'mid',line:'Makes a pick-up code and checks one.',needs:['database'],files:['api/codes.py']},
+  {id:'queue',name:'Queue',group:'mid',line:'The waiting line of messages to send. New in week 1.',needs:[],files:['workers/queue.py']},
+  {id:'notifier',name:'Notifier',group:'mid',line:'Sends the customer the code by text or email.',needs:['queue','database'],files:['workers/notifier.py']},
+  {id:'database',name:'Database',group:'behind',line:'Parcels, code fingerprints and hand-overs.',needs:[],files:['db/schema.sql']},
+  {id:'night-job',name:'Night job',group:'behind',line:'At 02:00 removes parcels whose code ran out.',needs:['database'],files:['jobs/night.py']}
+ ],
+ terms:{
+  'pick-up code':'The code a customer shows at the counter. 8 characters, with no 0, O, 1 or I.',
+  'fingerprint':'A scrambled form of a code. The same code always gives the same fingerprint, and the code cannot be worked out from it.',
+  'API':'The part every screen asks. It is the only one that touches the Database.',
+  'hand-over':'The record that a parcel was given to its customer: which parcel, which assistant, what time.',
+  'Queue':'A waiting line of messages to send. A message that fails goes back in line.'
+ },
+ files:{
+  'README.md':'# Parcel Point\nCustomers pick up parcels in a shop with a code.\n\nsite/      the Shop page, for customers\ncounter/   the Counter app, for shop staff',
+  'api/routes/':'pickups.py   POST /pickups/check\nparcels.py   POST /parcels   GET /parcels\n\n# every read and write of the database starts here',
+  'api/routes/pickups.py':'@post("/pickups/check")\ndef check(body: CheckBody):      # the code is in the body,\n    fp = fingerprint(body.code)  # never in the address\n    return find_ready_parcels(fp)',
+  'api/codes.py':'ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0 O 1 I\n\ndef make_code(length=8):\n    return "".join(secrets.choice(ALPHABET) for _ in range(length))\n\ndef fingerprint(code):\n    return hmac.new(KEY, code.encode(), "sha256").hexdigest()',
+  'db/schema.sql':'create table codes (\n  parcel_id   int references parcels,\n  fingerprint text not null,   -- never the code itself\n  ends_on     date not null\n);',
+  'db/roles.sql':'grant select, insert, update on all tables to api_user;\ngrant select, delete on parcels, codes to night_user;\n-- api_user has no delete',
+  'site/pickup.js':'const answer = await api.check(code)\nshow(answer.ready ? "Ready" : "Not yet")\n// nothing else about the parcel is shown',
+  'counter/handover.js':'// a right code records a hand-over\nawait api.handOver({ parcel, assistant, at: now() })',
+  'counter/list.js':'if (parcel.message === "failed") row.mark("red")',
+  'workers/queue.py':'def put(message): ...        # called by the API\ndef take(): ...               # called by the Notifier\ndef back(message):            # a failed try\n    message.tries += 1',
+  'workers/notifier.py':'MAX_TRIES = 3\nTIMEOUT_SECONDS = 10\n\nwhile message := queue.take():\n    if not send(message) and message.tries < MAX_TRIES:\n        queue.back(message)',
+  'jobs/night.py':'# runs at 02:00, the only code that deletes\nfor parcel in parcels_with_ended_code():\n    report_to_shop(parcel)\n    delete(parcel)',
+  'tests/test_rules.py':'def test_no_code_in_a_log():\n    for call in every_log_call():\n        assert "code" not in call.variables',
+  'docs/decisions/':'001-code-lifetime.md\n002-codes-are-secrets.md\n003-one-deleter.md\n004-retry.md',
+  'docs/decisions/001-code-lifetime.md':'# 1. A code works for {days} days\n\nReason: the shelf in a shop is small. A parcel that waits\nfor weeks blocks a place for a new one.',
+  'docs/decisions/002-codes-are-secrets.md':'# 2. A code is a secret\n\nWhoever has the code gets the parcel. A code is never written\nto a log or put in an address. We store its fingerprint.',
+  'docs/decisions/003-one-deleter.md':'# 3. Only the Night job deletes\n\nReason: when a parcel is gone from the list there is one\nplace to look.',
+  'docs/decisions/004-retry.md':'# 4. Try a message up to three times\n\nA customer may get a message twice. That is accepted:\nno message means a parcel left on the shelf.'
+ },
+ steps:[{id:0,name:'The project in ten minutes'},{id:1,name:'The parts'},{id:2,name:'Journeys'},{id:3,name:'Rules and why'}],
+ lessons:[
+  {id:'overview',step:0,title:'Parcel Point in ten minutes',min:{1:2,2:4,3:6},parts:['shop-page','counter-app','api','database','night-job'],
+   promise:'You can say what Parcel Point does, name its parts and its three rules.',
+   pic:{kind:'map',cap:'The parts, in three groups. Tap one.'},
+   sections:[
+    {level:1,h:'What it is for',text:'A shop keeps parcels for customers. When a parcel arrives, the customer gets a [[pick-up code]]. They show the code at the counter and take the parcel home. Parcel Point is the system behind that.',ev:['README.md']},
+    {level:1,h:'Three groups of parts',text:'What people see: the Shop page for customers and the Counter app for the shop assistant.\n\nThe middle: the API, the Code maker, the Queue and the Notifier.\n\nBehind: the Database and the Night job.'},
+    {level:1,h:'Three rules',text:'A code works for {days} days. A code is never written down where staff could read it. Only the Night job deletes anything. Each rule has a written reason; the last lesson explains them.',ev:['docs/decisions/']},
+    {level:2,h:'One door to the data',text:'Neither screen talks to the Database. Both ask the [[API]], and only the API reads and writes. So a rule that is checked in the API holds for every screen.',ev:['api/routes/']},
+    {level:3,h:'Where the code lives',text:'~site/~ is the Shop page and ~counter/~ the Counter app. ~api/~ holds the routes and the Code maker. ~workers/~ holds the Queue and the Notifier. ~jobs/night.py~ is the Night job. ~db/schema.sql~ describes the tables.',ev:['README.md']}
+   ],
+   quiz:[
+    {t:'one',q:'Who uses the Counter app?',options:['The customer at home','The shop assistant','The courier','The Night job'],a:1,why:'The Counter app is the assistant’s screen: register a parcel, hand it over. The customer uses the Shop page.'},
+    {t:'part',q:'A customer wants to see if their parcel is ready. Which part do they use?',a:'shop-page',why:'The Shop page answers one thing: ready, or not yet.'},
+    {t:'one',level:2,q:'Which part may read and write the Database?',options:['The Shop page','The Counter app','The API','All three'],a:2,why:'Both screens ask the API. Only the API touches the Database.'}
+   ]},
+  {id:'screens',step:1,title:'The two screens',min:{1:2,2:4,3:6},parts:['shop-page','counter-app'],updated:2,
+   promise:'You know what each screen can do and what it never shows.',
+   pic:{kind:'table',cap:'The two screens side by side.',rows:[['','Shop page','Counter app'],['Who','The customer','The shop assistant'],['Can','See ready or not yet','Register a parcel, hand it over'],['Never shows','What is in the parcel','A code after it was sent']]},
+   sections:[
+    {level:1,h:'The Shop page',text:'The customer types their code. The page answers one of two things: ready, or not yet. It never shows what is in the parcel or who sent it.',ev:['site/pickup.js']},
+    {level:1,h:'The Counter app',text:'The assistant registers a parcel when it arrives and types the customer’s code at pick-up. A right code records a [[hand-over]]: which parcel, which assistant, what time.',ev:['counter/handover.js']},
+    {level:1,week:2,h:'Several parcels at once',text:'A customer with three parcels used to show three codes. Now one code brings up every parcel waiting for that customer, and the assistant hands them over together. Each parcel still gets its own hand-over record.',ev:['counter/handover.js']},
+    {level:2,h:'When a message did not arrive',text:'If the customer could not be reached after three tries, the parcel gets a red mark in the Counter app. The assistant can then phone the customer.',ev:['counter/list.js']},
+    {level:3,h:'How a screen asks',text:'Both screens send the code in the body of a request to ~POST /pickups/check~, never in the address. An address ends up in logs, and rule 2 forbids a code in a log.',ev:['api/routes/pickups.py']}
+   ],
+   quiz:[
+    {t:'one',q:'What does the Shop page show for a right code?',options:['What is in the parcel','Ready, or not yet','The sender’s name','The assistant’s name'],a:1,why:'Only ready or not yet. Nothing about the parcel itself.'},
+    {t:'one',q:'What does a right code at the counter record?',options:['A new code','A hand-over','A message to the customer','Nothing'],a:1,why:'A hand-over: which parcel, which assistant, what time.'},
+    {t:'one',level:2,q:'A message to a customer failed three times. Where does a person see that?',options:['On the Shop page','In the Counter app','Nowhere','In the customer’s email'],a:1,why:'The parcel gets a red mark in the Counter app.'}
+   ]},
+  {id:'codes',step:1,title:'Pick-up codes',min:{1:2,2:4,3:6},parts:['code-maker','database','queue','notifier'],updated:2,
+   promise:'You know how a code is made, how long it lives and why nobody can read it back.',
+   pic:{kind:'flow',cap:'A code from the moment it is made.',steps:[['code-maker','A code of 8 characters is made'],['database','Its fingerprint is stored, not the code'],['queue','A message with the code waits to be sent'],['notifier','The customer gets the code']]},
+   sections:[
+    {level:1,h:'A code is made once',text:'When a parcel is registered, the Code maker makes a code of 8 characters. It leaves out 0, O, 1 and I, because people mix them up when they read a code from a phone.',ev:['api/codes.py']},
+    {level:1,h:'It lives {days} days',text:'After {days} days the code stops working, and that night the Night job takes the parcel off the shelf list.',ev:['docs/decisions/001-code-lifetime.md']},
+    {level:1,h:'Nobody can read it back',text:'The system does not keep the code. It keeps a [[fingerprint]] of it. When a customer shows a code, the Code maker makes the fingerprint again and compares the two. A person who reads the Database finds no code they could use.',ev:['db/schema.sql','docs/decisions/002-codes-are-secrets.md']},
+    {level:2,h:'Why 8 characters',text:'With 6 characters a guess had a small but real chance in a busy shop. Each character is one of 32, so two more make a right guess about a thousand times less likely. That changed in week 1.',ev:['api/codes.py']},
+    {level:3,h:'In the code',text:'~make_code()~ picks 8 characters from an alphabet of 32. ~fingerprint()~ is an HMAC with a key from the environment, so the same code gives the same fingerprint only on this system.',ev:['api/codes.py']}
+   ],
+   quiz:[
+    {t:'one',q:'Why does a code never contain the letter O?',options:['It is reserved for shops','People mix it up with 0','It makes codes too long','The text service refuses it'],a:1,why:'0 and O, 1 and I are left out because they are read wrong from a phone.'},
+    {t:'one',q:'What does the Database keep of a code?',options:['The code','Its fingerprint','The first two characters','Nothing at all'],a:1,why:'Only the fingerprint. The code itself is never stored.'},
+    {t:'part',q:'Which part checks a code at the counter?',a:'code-maker',why:'The Code maker makes the fingerprint of the typed code and compares it with the stored one.'},
+    {t:'one',level:2,q:'Why did codes grow from 6 to 8 characters?',options:['Customers asked for it','To make a right guess far less likely','The text service changed','To match the shop numbers'],a:1,why:'Two more characters make a guess about a thousand times less likely.'}
+   ]},
+  {id:'journey',step:2,title:'A parcel’s life',min:{1:3,2:5,3:7},parts:['counter-app','api','code-maker','queue','notifier','shop-page','night-job'],
+   promise:'You can follow one parcel from arrival to hand-over and say which part acts at each step.',
+   pic:{kind:'flow',cap:'One parcel, seven steps.',steps:[['counter-app','The assistant registers the parcel'],['api','The API asks for a code'],['code-maker','A code is made, its fingerprint stored'],['queue','A message waits in the Queue'],['notifier','The Notifier sends the code'],['shop-page','The customer checks: ready'],['counter-app','The code is typed, the hand-over recorded']]},
+   sections:[
+    {level:1,h:'Arrival',text:'The courier brings a parcel. The assistant registers it in the Counter app. From here everything runs without a person until the customer comes in.'},
+    {level:1,h:'The customer hears about it',text:'The API does not send anything itself. It puts a message in the [[Queue]]. The Notifier takes it from there and sends the code by text or email.',ev:['workers/queue.py']},
+    {level:1,h:'Pick-up',text:'The customer shows the code. The assistant types it. A right code records the hand-over, and the parcel leaves the shelf list.',ev:['counter/handover.js']},
+    {level:1,h:'If nobody comes',text:'After {days} days the code stops working. That night the Night job removes the parcel and tells the shop to send it back.',ev:['jobs/night.py']},
+    {level:2,h:'If the message fails',text:'The Notifier tries up to three times. After the third failure the message is marked failed, and the Counter app shows it.',ev:['workers/notifier.py']},
+    {level:3,h:'Why the API does not send',text:'Sending can take seconds, or fail. If the API sent the message itself, registering a parcel would wait for it. With the Queue, registering takes the same time whether the message goes out or not.',ev:['workers/queue.py']}
+   ],
+   quiz:[
+    {t:'order',q:'Put these in the order they happen.',items:['The assistant registers the parcel','A code is made','A message waits in the Queue','The Notifier sends the code','The customer shows the code','The hand-over is recorded'],why:'Register, make the code, queue the message, send it, show the code, record the hand-over.'},
+    {t:'part',q:'A message is waiting to be sent. Which part holds it?',a:'queue',why:'The API puts it in the Queue. The Notifier takes it from there.'},
+    {t:'one',q:'What happens to a parcel nobody picks up?',options:['It stays on the list for ever','The Night job removes it and tells the shop','The Counter app deletes it','A new code is sent every week'],a:1,why:'When the code has run out, the Night job removes the parcel and reports it to the shop.'}
+   ]},
+  {id:'rules',step:3,title:'The three rules and why',min:{1:3,2:5,3:7},parts:['night-job','code-maker','database'],updated:2,
+   promise:'You know the three rules, the reason for each and what breaks them.',
+   pic:{kind:'table',cap:'Each rule with its reason.',rows:[['Rule','Why'],['A code works for {days} days','The shop’s shelf is small'],['A code is a secret','Whoever has it gets the parcel'],['Only the Night job deletes','One place to look when something is gone']]},
+   sections:[
+    {level:1,h:'Rule 1: a code works for {days} days',text:'The shelf in a shop is small. A parcel that waits for weeks blocks a place for a new one. So a code has an end date.',ev:['docs/decisions/001-code-lifetime.md']},
+    {level:1,week:2,h:'Rule 1 changed: 7 days became 10',text:'Shops reported that customers on holiday lost their parcels. The decision record was changed in week 2, and the Night job now waits 10 days.',ev:['docs/decisions/001-code-lifetime.md']},
+    {level:1,h:'Rule 2: a code is a secret',text:'Whoever has the code gets the parcel. So a code is never written to a log, never put in an address, and the Database keeps only its fingerprint.',ev:['docs/decisions/002-codes-are-secrets.md']},
+    {level:1,h:'Rule 3: only the Night job deletes',text:'When a parcel is gone from the list, there is one place to look. No screen and no other job removes anything.',ev:['docs/decisions/003-one-deleter.md']},
+    {level:2,h:'What breaks a rule without anyone noticing',text:'A helpful log line such as "checked code KQ7M2X9P" breaks rule 2. A "cancel parcel" button that deletes a row breaks rule 3. Both look harmless in a review.'},
+    {level:2,unknown:true,h:'Not documented',text:'Why the Night job runs at 02:00 and not at another hour. Nothing in the repo says. This is a question for the project’s owner.'},
+    {level:3,h:'How the rules are held',text:'A test reads every log call and fails on a variable named ~code~. The database user of the API has no right to delete; only the Night job’s user has.',ev:['tests/test_rules.py','db/roles.sql']}
+   ],
+   quiz:[
+    {t:'one',q:'A developer adds a "cancel parcel" button that deletes the row. Which rule does it break?',options:['Rule 1: the code’s end date','Rule 2: a code is a secret','Rule 3: only the Night job deletes','None'],a:2,why:'Only the Night job may delete. A button that deletes makes a second place where parcels disappear.'},
+    {t:'one',q:'Why does a code have an end date?',options:['Codes wear out','The shop’s shelf is small','The law asks for it','To sell more parcels'],a:1,why:'A parcel that waits for weeks blocks a place on a small shelf.'},
+    {t:'one',level:2,q:'Which of these log lines breaks a rule?',options:['parcel 812 registered','hand-over recorded for parcel 812','checked code KQ7M2X9P for parcel 812','night job removed 3 parcels'],a:2,why:'It writes a code to a log. Rule 2: a code is a secret.'}
+   ]}
+ ],
+ asked:[
+  {id:'queue-retries',title:'Why did a customer get the message twice?',min:{1:1,2:3,3:4},parts:['notifier','queue'],keys:/twice|double|two messages|retr|again|queue/i,
+   promise:'You know when a message can arrive twice and why that was accepted.',
+   pic:{kind:'flow',cap:'How one message is sent twice.',steps:[['notifier','First try: the text goes out'],['notifier','The text service’s answer is lost'],['queue','The message goes back in line'],['notifier','Second try: the same text goes out again']]},
+   sections:[
+    {level:1,h:'The short answer',text:'The Notifier tries a message again when the text service does not answer in 10 seconds. Sometimes the first try did go out and only the answer was lost. Then the customer gets the same code twice.',ev:['workers/notifier.py']},
+    {level:2,h:'Why that was accepted',text:'The other choice is not to try again, and then some customers get nothing. Two messages with the same code do no harm. No message means a parcel left on the shelf for {days} days.',ev:['docs/decisions/004-retry.md']},
+    {level:3,h:'Where to change it',text:'~workers/notifier.py~ holds ~TIMEOUT_SECONDS~ and ~MAX_TRIES~. The Queue counts the tries of each message in ~tries~.',ev:['workers/notifier.py','workers/queue.py']}
+   ],
+   quiz:[
+    {t:'one',q:'When does a customer get the same message twice?',options:['When they have two parcels','When the first try went out but its answer was lost','When the code is 8 characters','Every time, by design'],a:1,why:'The Notifier cannot tell a lost answer from a failed send, so it tries again.'},
+    {t:'one',level:2,q:'Why was that accepted?',options:['Nobody noticed','A second message does no harm; no message does','The text service pays for it','Customers like reminders'],a:1,why:'No message means a parcel left on the shelf. Two messages with the same code change nothing.'}
+   ]}
+ ],
+ askHints:[['Why did a customer get the message twice?','queue-retries'],['How long does a code work, and why?','codes'],['Who is allowed to delete a parcel?','rules']],
+ askMap:[[/twice|double|two messages|retr|again|queue/i,'queue-retries'],[/long|days|expire|end date|code|secret|fingerprint/i,'codes'],[/delet|remov|gone|night|rule/i,'rules'],[/screen|counter|shop page|assistant/i,'screens'],[/journey|life|step|happen/i,'journey']],
+ weeks:{
+  1:{title:'A waiting line for messages, longer codes',min:5,
+   items:[
+    {part:'queue',h:'Messages now wait in a Queue',before:'The API sent the text itself while the assistant waited. A slow text service made registering slow, and a failed text was lost.',after:'The API puts a message in the Queue. The Notifier sends it and tries up to three times.',why:'Registering a parcel must not wait for a text service.',todo:'When a customer says they got no message, look for the red mark in the Counter app first.',ev:['workers/queue.py','workers/notifier.py']},
+    {part:'code-maker',h:'Codes are 8 characters, not 6',before:'A code had 6 characters.',after:'A code has 8 characters. Old codes of 6 keep working until they run out.',why:'A guessed code was a small but real risk in a busy shop.',todo:'Tell shop staff that both lengths are right for the next 7 days.',ev:['api/codes.py']}
+   ],
+   quiz:[
+    {t:'one',q:'Who sends the text to the customer now?',options:['The API','The Notifier','The Counter app','The Queue'],a:1,why:'The API only puts a message in the Queue. The Notifier sends it.'},
+    {t:'one',q:'An old code has 6 characters. Does it still work?',options:['No, not since this week','Yes, until it runs out','Only on the Shop page','Only once more'],a:1,why:'Old codes keep working until their end date.'},
+    {t:'part',q:'Which part is new this week?',a:'queue',why:'The Queue: the waiting line of messages between the API and the Notifier.'}
+   ]},
+  2:{title:'Several parcels at once, codes live longer',min:5,
+   items:[
+    {part:'counter-app',h:'One code, all of a customer’s parcels',before:'One code, one parcel. A customer with three parcels showed three codes.',after:'One code brings up every parcel waiting for that customer. The assistant hands them over together, and each gets its own hand-over record.',why:'Long lines at the counter in December.',todo:'Shop Billing counts hand-overs: three parcels are still three hand-overs.',ev:['counter/handover.js']},
+    {part:'night-job',h:'A code now lives 10 days',before:'A code worked for 7 days.',after:'A code works for 10 days. The Night job removes a parcel on the night after day 10.',why:'Customers on holiday lost their parcels.',todo:'Expect more parcels on the shelf at the same time.',ev:['docs/decisions/001-code-lifetime.md','jobs/night.py']}
+   ],
+   quiz:[
+    {t:'one',q:'A customer with three parcels shows one code. How many hand-overs are recorded?',options:['One','Three','None until all codes are shown','It depends on the shop'],a:1,why:'Each parcel gets its own hand-over record.'},
+    {t:'one',q:'How long does a code work now?',options:['7 days','10 days','14 days','Until the parcel is picked up'],a:1,why:'Rule 1 changed from 7 to 10 days.'},
+    {t:'one',q:'Which rule changed this week?',options:['Rule 1: how long a code works','Rule 2: a code is a secret','Rule 3: only the Night job deletes','None'],a:0,why:'Rule 1. The other two are as they were.'}
+   ]}
+ },
+ test:[
+  {t:'one',lesson:'overview',q:'What does a customer need to collect a parcel?',options:['An account','A pick-up code','An email address','The courier’s name'],a:1,why:'The pick-up code, shown at the counter.'},
+  {t:'part',lesson:'overview',q:'Which part is the only one that reads and writes the Database?',a:'api',why:'The API is the one door to the data.'},
+  {t:'one',lesson:'codes',q:'What does the Database keep of a code?',options:['The code','Its fingerprint','Its last four characters','Nothing'],a:1,why:'Only a fingerprint, never the code.'},
+  {t:'part',lesson:'journey',q:'Which part sends the code to the customer?',a:'notifier',why:'The Notifier takes the message from the Queue and sends it.'},
+  {t:'one',lesson:'rules',q:'Which part may delete a parcel?',options:['The Counter app','The API','The Night job','Any of them'],a:2,why:'Rule 3: only the Night job deletes.'},
+  {t:'one',lesson:'journey',q:'The text service is down for a minute. What happens to a new parcel’s message?',options:['It is lost','It waits in the Queue and is tried again','Registering the parcel fails','The assistant must send it by hand'],a:1,why:'The message waits in the Queue. The Notifier tries up to three times.'}
+ ]
+};
+var SB={
+ id:'shop-billing',name:'Shop Billing',owner:'Another team',
+ line:'Makes each shop’s monthly invoice for the parcels it handed over.',
+ checked:'Checked against the repo at commit 9e02b71',
+ groups:[{id:'all',name:'The parts'}],
+ parts:[
+  {id:'usage-counter',name:'Usage counter',group:'all',line:'Counts the hand-overs of each shop per month.',needs:[],files:['billing/usage.py']},
+  {id:'invoice-maker',name:'Invoice maker',group:'all',line:'Turns the month’s count into an invoice.',needs:['usage-counter'],files:['billing/invoice.py']},
+  {id:'payment-link',name:'Payment link',group:'all',line:'Sends the shop a link to pay.',needs:['invoice-maker'],files:['billing/pay.py']}
+ ],
+ terms:{'hand-over':'The record in Parcel Point that a parcel was given to its customer. Shop Billing counts them.'},
+ files:{
+  'billing/usage.py':'# the contract with Parcel Point: one view, nothing else\nrows = db.read("handovers_per_shop_day")',
+  'billing/invoice.py':'fee = handovers * FEE_PER_HANDOVER',
+  'billing/pay.py':'send(shop.email, link_for(invoice))'
+ },
+ steps:[{id:0,name:'The product in ten minutes'}],
+ lessons:[
+  {id:'overview',step:0,title:'Shop Billing in ten minutes',min:{1:2,2:3,3:4},parts:['usage-counter','invoice-maker','payment-link'],
+   promise:'You can say what Shop Billing does and what it takes from Parcel Point.',
+   pic:{kind:'flow',cap:'From hand-overs to a paid invoice.',steps:[['usage-counter','Count the month’s hand-overs per shop'],['invoice-maker','Make the invoice'],['payment-link','Send the shop a link to pay']]},
+   sections:[
+    {level:1,h:'What it is for',text:'A shop pays a small fee for every parcel it hands over. Shop Billing counts a month’s hand-overs, makes the invoice and sends the shop a link to pay.'},
+    {level:1,h:'What it takes from Parcel Point',text:'Only the [[hand-over]] records: which shop, which day. It never sees a code, a customer or what is in a parcel.',ev:['billing/usage.py']},
+    {level:2,h:'Why that matters to you',text:'If Parcel Point changes what a hand-over is, the invoices change. Three parcels handed over with one code are three hand-overs, and three fees.',ev:['billing/invoice.py']},
+    {level:3,h:'In the code',text:'~billing/usage.py~ reads the view ~handovers_per_shop_day~. That view is the contract between the two teams.',ev:['billing/usage.py']}
+   ],
+   quiz:[
+    {t:'one',q:'What does Shop Billing read from Parcel Point?',options:['The pick-up codes','The hand-overs','The customers’ emails','The parcels’ content'],a:1,why:'Only the hand-overs: which shop, which day.'},
+    {t:'one',level:2,q:'A customer collects three parcels with one code. How many fees does the shop pay?',options:['One','Three','None','It depends on the code'],a:1,why:'Three parcels are three hand-overs, so three fees.'}
+   ]}
+ ],
+ asked:[],askHints:[],askMap:[],weeks:{},test:null
+};
+var DATA={projects:[PP,SB]};
+
+/* ---------- state ---------- */
+var KEY='c2t.mock.v1';
+function fresh(){return{user:null,depth:2,askDepth:2,askQuiz:true,quizzes:true,games:true,theme:'auto',week:1,cur:'parcel-point',p:{},days:[],fb:[],noquiz:{}}}
+function load(){try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object'){var f=fresh();for(var k in f)if(!(k in o))o[k]=f[k];return o}}catch(e){}return fresh()}
+var st=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function ps(pid){return st.p[pid]||(st.p[pid]={done:{},quiz:{},weeks:{},test:null,seen:{},asked:[]})}
+function proj(id){return DATA.projects.filter(function(p){return p.id===id})[0]}
+function lesson(p,id){return p.lessons.concat(p.asked).filter(function(l){return l.id===id})[0]}
+function part(p,id){return p.parts.filter(function(x){return x.id===id})[0]}
+function days(){return st.week>=2?10:7}
+function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function touchDay(){var t=today();if(st.days.indexOf(t)<0)st.days.push(t)}
+
+/* ---------- small helpers ---------- */
+var app=document.getElementById('app'),sheet=document.getElementById('sheet'),sheetB=document.getElementById('sheet-b'),toastEl=document.getElementById('toast');
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(t){return esc(t).replace(/\{days\}/g,days()).replace(/~([^~]+)~/g,'<code>$1</code>').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,function(m,a,b){return'<button type="button" class="term" data-a="term" data-t="'+(b||a)+'">'+a+'</button>'})}
+function paras(t){return t.split('\n\n').map(function(x){return'<p>'+fmt(x)+'</p>'}).join('')}
+function plural(n,one,many){return n+' '+(n===1?one:many)}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}return a}
+var toastT;
+function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){toastEl.classList.remove('show')},2600)}
+function openSheet(title,html){sheetB.innerHTML='<div class="sheet-h"><h2 id="sheet-t">'+esc(title)+'</h2><button type="button" class="x" data-a="close" aria-label="Close">×</button></div>'+html;if(!sheet.open)sheet.showModal()}
+function closeSheet(){if(sheet.open)sheet.close()}
+function seg(key,opts,cur,label){return'<div class="seg" role="group" aria-label="'+esc(label)+'">'+opts.map(function(o){return'<button type="button" data-a="set" data-k="'+key+'" data-v="'+o[0]+'" aria-pressed="'+(String(cur)===String(o[0]))+'">'+esc(o[1])+'</button>'}).join('')+'</div>'}
+function ring(pct){var r=17,c=2*Math.PI*r,off=c*(1-pct/100);return'<svg class="ring" width="44" height="44" viewBox="0 0 44 44" role="img" aria-label="'+pct+' percent done"><circle cx="22" cy="22" r="'+r+'" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="'+r+'" fill="none" stroke="var(--good)" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle">'+pct+'</text></svg>'}
+var DEPTHS=[[1,'Quick'],[2,'Normal'],[3,'Deep']];
+var CHEV='<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+
+/* ---------- progress, badges ---------- */
+function doneCount(p){var s=ps(p.id);return p.lessons.filter(function(l){return s.done[l.id]}).length}
+function pct(p){return Math.round(100*doneCount(p)/p.lessons.length)}
+function streak(){var n=0,d=new Date();for(;;){var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if(st.days.indexOf(k)<0)break;n++;d.setDate(d.getDate()-1)}return n}
+function badges(){
+ var a=ps('parcel-point'),b=ps('shop-billing'),any=Object.keys(a.done).length+Object.keys(b.done).length>0;
+ var rq=a.quiz.rules,allParts=PP.parts.every(function(x){return a.seen[x.id]});
+ return[
+  {id:'first',ic:'1',name:'First lesson',how:'Finish any lesson',on:any},
+  {id:'now',ic:'✓',name:'Up to date',how:'Finish this week’s lesson',on:!!(a.weeks[st.week]&&a.weeks[st.week].done)},
+  {id:'rules',ic:'R',name:'Knows the rules',how:'Every answer right in the rules quiz',on:!!(rq&&rq.right===rq.total)},
+  {id:'journey',ic:'J',name:'Followed a parcel',how:'Finish the lesson A parcel’s life',on:!!a.done.journey},
+  {id:'walker',ic:'M',name:'Map walker',how:'Open every part on the map',on:allParts},
+  {id:'tested',ic:'T',name:'Tested in',how:'5 of 6 right in the test',on:!!(a.test&&a.test.right>=5)},
+  {id:'asker',ic:'?',name:'Good question',how:'Ask for a lesson',on:a.asked.length>0},
+  {id:'two',ic:'2',name:'Two products',how:'Finish a lesson in two projects',on:Object.keys(a.done).length>0&&Object.keys(b.done).length>0},
+  {id:'basics',ic:'★',name:'Parcel Point basics',how:'Finish all five lessons',on:doneCount(PP)===PP.lessons.length}
+ ]}
+function earned(){return badges().filter(function(x){return x.on}).map(function(x){return x.id})}
+function withBadges(fn){var before=earned();fn();save();if(!st.games)return;var got=badges().filter(function(x){return x.on&&before.indexOf(x.id)<0});if(got.length)setTimeout(function(){toast('Badge: '+got.map(function(x){return x.name}).join(', '))},350)}
+
+/* ---------- pictures ---------- */
+function mapPic(p,o){o=o||{};return p.groups.map(function(g){return'<div class="grp"><p class="grp-n">'+esc(g.name)+'</p><div class="parts">'+p.parts.filter(function(x){return x.group===g.id}).map(function(x){var c='part';if(o.cls&&o.cls[x.id])c+=' '+o.cls[x.id];return'<button type="button" class="'+c+'" data-a="'+(o.action||'part')+'" data-id="'+x.id+'"'+(o.disabled?' disabled':'')+'>'+esc(x.name)+(o.lines?'<small>'+esc(x.line)+'</small>':'')+'</button>'}).join('')+'</div></div>'}).join('')}
+function picture(p,pic){if(!pic)return'';var b='';
+ if(pic.kind==='map')b=mapPic(p);
+ else if(pic.kind==='flow')b='<ol class="flow">'+pic.steps.map(function(s){return'<li><span>'+fmt(s[1])+'<span class="who">'+esc(part(p,s[0]).name)+'</span></span></li>'}).join('')+'</ol>';
+ else if(pic.kind==='table')b='<table class="t">'+pic.rows.map(function(r,i){return'<tr>'+r.map(function(c,j){return i===0||j===0&&pic.rows[0][0]===''?'<th>'+fmt(c)+'</th>':'<td>'+fmt(c)+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
+ return'<div class="pic"><p class="pic-cap">'+esc(pic.cap)+'</p>'+b+'</div>'}
+function evidence(ev){return ev&&ev.length?'<div class="from"><span>From</span>'+ev.map(function(f){return'<button type="button" class="chip" data-a="ev" data-f="'+esc(f)+'">'+esc(f)+'</button>'}).join('')+'</div>':''}
+
+/* ---------- views ---------- */
+function vHome(){
+ var h='<p class="note">A mockup. The projects are invented and nothing here is generated yet.</p>';
+ h+='<h1>'+(st.user?'Hello, '+esc(st.user.name):'Hello')+'</h1><p class="muted">Short lessons about the projects you work on, checked against their code.</p>';
+ if(!st.user)h+='<div class="card"><h2>Keep what you learn</h2><p class="muted">Sign in and your lessons, scores and badges follow you across devices and projects.</p><button type="button" class="btn" data-a="signin">Sign in</button></div>';
+ h+='<h2 style="margin-top:20px">Your projects</h2>';
+ DATA.projects.forEach(function(p){var s=ps(p.id),w=p.weeks[st.week],wd=w&&s.weeks[st.week]&&s.weeks[st.week].done;
+  h+='<a class="card item" style="display:flex" href="#/p/'+p.id+'">'+(st.games?ring(pct(p)):'')+'<span class="grow"><span class="t">'+esc(p.name)+'</span> <span class="tag plain">'+esc(p.owner)+'</span><br><span class="small muted">'+esc(p.line)+'</span><br><span class="small">'+doneCount(p)+' of '+plural(p.lessons.length,'lesson','lessons')+' done</span>'+(w&&!wd?' <span class="tag warn">'+plural(w.items.length,'change','changes')+' this week</span>':'')+'</span>'+CHEV+'</a>'});
+ h+='<div class="card"><h2>The agent can offer a lesson</h2><p class="muted">After a piece of work your coding agent asks whether you want a lesson on what changed. See how that looks.</p><a class="btn" href="#/agent">Show me</a></div>';
+ return h}
+
+function weekCard(p){var w=p.weeks[st.week];if(!w)return'';var s=ps(p.id),d=s.weeks[st.week]&&s.weeks[st.week].done,max=Object.keys(p.weeks).length;
+ var h='<div class="card"><div class="row"><h2 class="grow" style="margin:0">This week</h2>'+(d?'<span class="tag good">You are up to date</span>':'<span class="tag warn">'+w.min+' minutes</span>')+'</div><ul class="list" style="margin:8px 0 12px">'+w.items.map(function(i){return'<li style="padding:8px 0">'+esc(i.h)+'</li>'}).join('')+'</ul>';
+ h+='<a class="btn '+(d?'':'primary ')+'block" href="#/p/'+p.id+'/week/'+st.week+'">'+(d?'Read it again':'Read what changed')+'</a>';
+ if(d&&st.week<max)h+='<p class="small muted" style="margin-top:10px">Mockup only: <button type="button" class="btn quiet" data-a="nextweek">jump to next week</button></p>';
+ return h+'</div>'}
+
+function vProject(p){var s=ps(p.id),next=p.lessons.filter(function(l){return!s.done[l.id]})[0];
+ var h='<a class="crumb" href="#/">‹ Projects</a><div class="row"><div class="grow"><h1>'+esc(p.name)+'</h1><p class="muted">'+esc(p.line)+'</p></div>'+(st.games?ring(pct(p)):'')+'</div><p class="note">'+esc(p.checked)+'</p>';
+ h+=weekCard(p);
+ if(p.askHints.length){h+='<div class="card"><h2><label for="askq">Ask for a lesson</label></h2><p class="muted small">Ask as you would ask your agent. The answer becomes a lesson that stays in this project.</p><input type="text" id="askq" placeholder="Why did a customer get the message twice?" autocomplete="off"><div class="row wrap" style="margin:10px 0"><span class="small muted">How deep</span>'+seg('askDepth',DEPTHS,st.askDepth,'How deep')+'<label class="check"><input type="checkbox" id="askquiz" data-a="askquiz"'+(st.askQuiz?' checked':'')+'> With a quiz</label></div><button type="button" class="btn primary block" data-a="ask">Make the lesson</button><div class="from" style="margin-top:12px"><span>Try</span>'+p.askHints.map(function(x){return'<button type="button" class="chip" style="font-family:inherit" data-a="hint" data-q="'+esc(x[0])+'">'+esc(x[0])+'</button>'}).join('')+'</div></div>'}
+ if(p.test&&!s.test&&doneCount(p)===0)h+='<div class="card"><h2>New here?</h2><p class="muted">Test what you already know and read only what you missed, or start at the beginning.</p><div class="btns"><a class="btn" href="#/p/'+p.id+'/quiz/test">Test what I know</a><a class="btn" href="#/p/'+p.id+'/lesson/'+p.lessons[0].id+'">Start at the beginning</a></div></div>';
+ else if(next)h+='<div class="card"><h2>Next lesson</h2><a class="item" href="#/p/'+p.id+'/lesson/'+next.id+'"><span class="grow"><span class="t">'+esc(next.title)+'</span><br><span class="small muted">'+next.min[st.depth]+' minutes</span></span>'+CHEV+'</a></div>';
+ else h+='<div class="card"><h2>All lessons done</h2><p class="muted">New ones come from what you ask and from what changes.</p></div>';
+ if(s.test&&s.test.miss.length&&p.lessons.some(function(l){return s.test.miss.indexOf(l.id)>=0&&!s.done[l.id]}))h+='<div class="card"><h2>From your test</h2><p class="muted small">You got '+s.test.right+' of '+s.test.total+'. These lessons cover what you missed.</p><ul class="list">'+p.lessons.filter(function(l){return s.test.miss.indexOf(l.id)>=0&&!s.done[l.id]}).map(function(l){return'<li><a class="item" href="#/p/'+p.id+'/lesson/'+l.id+'"><span class="grow t">'+esc(l.title)+'</span>'+CHEV+'</a></li>'}).join('')+'</ul></div>';
+ h+='<div class="btns"><a class="btn" href="#/p/'+p.id+'/lessons">All lessons</a><a class="btn" href="#/p/'+p.id+'/map">The map</a></div>';
+ return h}
+
+function lessonRow(p,l,n){var s=ps(p.id),d=s.done[l.id],q=s.quiz[l.id],up=l.updated&&l.updated===st.week;
+ return'<li><a class="item" href="#/p/'+p.id+'/lesson/'+l.id+'"><span class="dot'+(d?' done':'')+'">'+(d?'✓':n)+'</span><span class="grow"><span class="t">'+esc(l.title)+'</span>'+(up?' <span class="tag warn">Updated this week</span>':'')+'<br><span class="small muted">'+l.min[st.depth]+' minutes'+(q?', quiz '+q.right+' of '+q.total:'')+'</span></span>'+CHEV+'</a></li>'}
+function vLibrary(p){var s=ps(p.id),n=0;
+ var h='<a class="crumb" href="#/p/'+p.id+'">‹ '+esc(p.name)+'</a><h1>Lessons</h1><div class="row wrap" style="margin:8px 0 14px"><span class="small muted">How deep</span>'+seg('depth',DEPTHS,st.depth,'How deep')+'</div>';
+ p.steps.forEach(function(sp){var ls=p.lessons.filter(function(l){return l.step===sp.id});if(!ls.length)return;h+='<div class="card"><p class="grp-n">Step '+sp.id+'</p><h2>'+esc(sp.name)+'</h2><ul class="list">'+ls.map(function(l){n++;return lessonRow(p,l,n)}).join('')+'</ul></div>'});
+ var asked=p.asked.filter(function(l){return s.asked.indexOf(l.id)>=0});
+ h+='<div class="card"><h2>Asked by you</h2>'+(asked.length?'<ul class="list">'+asked.map(function(l){return lessonRow(p,l,'?')}).join('')+'</ul>':'<p class="muted">Nothing yet. Ask for a lesson on the project’s page, and it is kept here for you and for the next person.</p>')+'</div>';
+ return h}
+
+function vLesson(p,id){var l=lesson(p,id);if(!l)return vMissing();var s=ps(p.id),d=st.depth;
+ var secs=l.sections.filter(function(x){return x.level<=d&&(!x.week||x.week<=st.week)}),more=l.sections.some(function(x){return x.level>d});
+ var qs=l.quiz.filter(function(q){return(q.level||1)<=d}),noq=!st.quizzes||st.noquiz[p.id+'/'+id];
+ var h='<a class="crumb" href="#/p/'+p.id+'/lessons">‹ Lessons</a><h1>'+esc(l.title)+'</h1><div class="row wrap" style="margin:6px 0 4px"><span class="tag plain">'+l.min[d]+' minutes</span>'+(l.updated&&l.updated===st.week?'<span class="tag warn">Updated this week</span>':'')+(s.done[id]?'<span class="tag good">Done</span>':'')+'</div>';
+ h+='<div class="row wrap" style="margin:10px 0"><span class="small muted">How deep</span>'+seg('depth',DEPTHS,d,'How deep')+'</div>';
+ h+='<div class="card"><div class="promise"><b>After this lesson</b>'+esc(l.promise)+'</div>'+picture(p,l.pic);
+ secs.forEach(function(x){h+='<section class="sec'+(x.unknown?' unknown':'')+(x.week&&x.week===st.week?' new':'')+'"><h3>'+fmt(x.h)+'</h3>'+paras(x.text)+evidence(x.ev)+'</section>'});
+ if(more)h+='<p class="small muted" style="margin-top:12px">There is more at a deeper level. <button type="button" class="btn quiet" data-a="set" data-k="depth" data-v="'+(d+1)+'">Go deeper</button></p>';
+ h+='</div>';
+ h+='<div class="card">';
+ if(!noq&&qs.length)h+='<h2>Check yourself</h2><div class="btns"><a class="btn primary" href="#/p/'+p.id+'/quiz/lesson/'+id+'">Take the quiz, '+plural(qs.length,'question','questions')+'</a><button type="button" class="btn" data-a="done" data-id="'+id+'">'+(s.done[id]?'Done':'Done, no quiz')+'</button></div>';
+ else h+='<button type="button" class="btn primary block" data-a="done" data-id="'+id+'">'+(s.done[id]?'Done':'Mark as done')+'</button>';
+ h+='</div>';
+ h+='<div class="card"><div class="kv"><span>Was this clear?</span><span class="row"><button type="button" class="btn" data-a="fb" data-v="up" data-id="'+id+'" aria-label="Yes, clear">Yes</button><button type="button" class="btn" data-a="fb" data-v="down" data-id="'+id+'" aria-label="No, not clear">No</button></span></div><div class="kv"><span>Something still unclear?</span><button type="button" class="btn" data-a="askabout" data-id="'+id+'">Ask about this</button></div></div>';
+ return h}
+
+function vWeek(p,n){var w=p.weeks[n];if(!w)return vMissing();var s=ps(p.id),noq=!st.quizzes||st.noquiz[p.id+'/week'+n],d=s.weeks[n]&&s.weeks[n].done;
+ var h='<a class="crumb" href="#/p/'+p.id+'">‹ '+esc(p.name)+'</a><p class="grp-n">Week '+n+', what changed</p><h1>'+esc(w.title)+'</h1><div class="row wrap" style="margin:6px 0 12px"><span class="tag plain">'+w.min+' minutes</span>'+(d?'<span class="tag good">Done</span>':'')+'</div>';
+ w.items.forEach(function(i){h+='<div class="card"><p class="grp-n">'+esc(part(p,i.part).name)+'</p><h2>'+esc(i.h)+'</h2><div class="pair"><div><b>Before</b>'+fmt(i.before)+'</div><div class="after"><b>Now</b>'+fmt(i.after)+'</div></div><p><b>Why.</b> '+fmt(i.why)+'</p><p><b>For you.</b> '+fmt(i.todo)+'</p>'+evidence(i.ev)+'</div>'});
+ h+='<div class="card">'+(!noq?'<h2>Check yourself</h2><div class="btns"><a class="btn primary" href="#/p/'+p.id+'/quiz/week/'+n+'">Take the quiz, '+plural(w.quiz.length,'question','questions')+'</a><button type="button" class="btn" data-a="weekdone" data-n="'+n+'">'+(d?'Done':'Done, no quiz')+'</button></div>':'<button type="button" class="btn primary block" data-a="weekdone" data-n="'+n+'">'+(d?'Done':'Mark as read')+'</button>')+'</div>';
+ return h}
+
+/* ---------- quiz runner ---------- */
+var run=null;
+function startRun(p,kind,id){var qs,title,back;
+ if(kind==='lesson'){var l=lesson(p,id);if(!l)return false;qs=l.quiz.filter(function(q){return(q.level||1)<=st.depth});title=l.title;back='#/p/'+p.id+'/lesson/'+id}
+ else if(kind==='week'){var w=p.weeks[id];if(!w)return false;qs=w.quiz;title='Week '+id;back='#/p/'+p.id+'/week/'+id}
+ else{if(!p.test)return false;qs=p.test;title='Test what you know';back='#/p/'+p.id}
+ run={key:location.hash,pid:p.id,kind:kind,id:id,title:title,back:back,qs:qs,i:0,res:[],pick:null,checked:false,seq:[],saved:false,
+  shuf:qs.map(function(q){return q.t==='order'?shuffle(q.items.map(function(_,i){return i})):null})};
+ if(run.shuf.some(function(s,i){return s&&s.every(function(v,j){return v===j})}))run.shuf.forEach(function(s){if(s)s.reverse()});
+ return true}
+function isRight(q){if(q.t==='order')return run.seq.every(function(v,i){return v===i})&&run.seq.length===q.items.length;return run.pick===q.a}
+function commitRun(p){if(run.saved)return;run.saved=true;var right=run.res.filter(Boolean).length,total=run.qs.length,s=ps(p.id);
+ withBadges(function(){touchDay();
+  if(run.kind==='lesson'){s.done[run.id]=true;s.quiz[run.id]={right:right,total:total}}
+  else if(run.kind==='week'){s.weeks[run.id]={done:true,right:right,total:total}}
+  else{s.test={right:right,total:total,miss:run.qs.filter(function(q,i){return!run.res[i]}).map(function(q){return q.lesson}).filter(function(v,i,a){return a.indexOf(v)===i})}}})}
+function vQuiz(p,kind,id){
+ if(!run||run.key!==location.hash){if(!startRun(p,kind,id))return vMissing()}
+ var n=run.qs.length;
+ if(run.i>=n){commitRun(p);var right=run.res.filter(Boolean).length;
+  var h='<h1>'+(right===n?'All right':right+' of '+n+' right')+'</h1><p class="muted">'+esc(run.title)+'</p>';
+  var wrong=run.qs.filter(function(q,i){return!run.res[i]});
+  if(wrong.length)h+='<div class="card"><h2>To look at again</h2><ul class="list">'+wrong.map(function(q){return'<li style="padding:10px 0"><b>'+esc(q.q)+'</b><br><span class="muted">'+fmt(q.why)+'</span>'+(q.lesson?'<br><a href="#/p/'+p.id+'/lesson/'+q.lesson+'">Read: '+esc(lesson(p,q.lesson).title)+'</a>':'')+'</li>'}).join('')+'</ul></div>';
+  else h+='<div class="card"><p>'+(kind==='test'?'You know this project’s basics. Skip ahead to what interests you.':kind==='week'?'You are up to date.':'Nothing to repeat.')+'</p></div>';
+  var s=ps(p.id),next=p.lessons.filter(function(l){return!s.done[l.id]})[0];
+  h+='<div class="btns">'+(kind!=='test'&&next?'<a class="btn primary" href="#/p/'+p.id+'/lesson/'+next.id+'">Next: '+esc(next.title)+'</a>':'')+'<a class="btn" href="#/p/'+p.id+'">Back to '+esc(p.name)+'</a></div>';
+  return h}
+ var q=run.qs[run.i],ok=run.checked?isRight(q):null;
+ var h='<a class="crumb" href="'+run.back+'">‹ '+esc(run.title)+'</a><p class="small muted">Question '+(run.i+1)+' of '+n+'</p><div class="bar"><i style="width:'+Math.round(100*run.i/n)+'%"></i></div><div class="card"><p class="q">'+esc(q.q)+'</p>';
+ if(q.t==='one')h+='<div class="opts">'+q.options.map(function(o,i){var c='opt';if(run.checked){if(i===q.a)c+=' ok';else if(i===run.pick)c+=' no'}return'<button type="button" class="'+c+'" data-a="pick" data-i="'+i+'"'+(run.checked?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>';
+ else if(q.t==='part'){var cls={};if(run.checked){cls[q.a]='ok';if(run.pick!==q.a)cls[run.pick]='no'}h+=mapPic(p,{action:'pickpart',cls:cls,disabled:run.checked})}
+ else{var left=run.shuf[run.i].filter(function(v){return run.seq.indexOf(v)<0});
+  h+=(run.seq.length?'<ol class="seq">'+run.seq.map(function(v){return'<li>'+esc(q.items[v])+'</li>'}).join('')+'</ol>':'<p class="muted small">Tap the steps in order.</p>');
+  if(!run.checked){h+='<div class="opts">'+left.map(function(v){return'<button type="button" class="opt" data-a="seq" data-i="'+v+'">'+esc(q.items[v])+'</button>'}).join('')+'</div><div class="btns" style="margin-top:12px">'+(run.seq.length?'<button type="button" class="btn" data-a="seqreset">Start again</button>':'')+(left.length===0?'<button type="button" class="btn primary" data-a="seqcheck">Check</button>':'')+'</div>'}}
+ if(run.checked)h+='<div class="why '+(ok?'ok':'no')+'" id="why"><b>'+(ok?'Right.':'Not quite.')+'</b>'+fmt(q.why)+'</div><button type="button" class="btn primary block" data-a="next">'+(run.i+1<n?'Next question':'See the result')+'</button>';
+ return h+'</div>'}
+
+function vMap(p){var s=ps(p.id),seen=p.parts.filter(function(x){return s.seen[x.id]}).length;
+ return'<a class="crumb" href="#/p/'+p.id+'">‹ '+esc(p.name)+'</a><h1>The map</h1><p class="muted">Every part of '+esc(p.name)+'. Tap one to see what it does, what it needs and which lessons cover it.</p><div class="card">'+mapPic(p,{lines:true})+'</div><p class="note">'+seen+' of '+p.parts.length+' parts opened</p>'}
+
+function vMe(){var b=badges();
+ var h='<h1>'+(st.user?esc(st.user.name):'You')+'</h1>';
+ h+=st.user?'<p class="muted">Signed in on this device. <button type="button" class="btn quiet" data-a="signout">Sign out</button></p>':'<div class="card"><h2>Sign in</h2><p class="muted">Your lessons, scores and badges follow you across devices and projects.</p><button type="button" class="btn primary" data-a="signin">Sign in</button></div>';
+ h+='<div class="card"><h2>Projects</h2><ul class="list">'+DATA.projects.map(function(p){return'<li><a class="item" href="#/p/'+p.id+'">'+(st.games?ring(pct(p)):'')+'<span class="grow"><span class="t">'+esc(p.name)+'</span><br><span class="small muted">'+doneCount(p)+' of '+plural(p.lessons.length,'lesson','lessons')+' done</span></span>'+CHEV+'</a></li>'}).join('')+'</ul></div>';
+ if(st.games){var sk=streak();h+='<div class="card"><div class="row"><h2 class="grow" style="margin:0">Badges</h2><span class="tag plain">'+plural(sk,'day','days')+' in a row</span></div><p class="small muted" style="margin:6px 0 12px">'+b.filter(function(x){return x.on}).length+' of '+b.length+' earned</p><div class="badges">'+b.map(function(x){return'<div class="badge'+(x.on?' on':'')+'"><div class="ic" aria-hidden="true">'+x.ic+'</div><b>'+esc(x.name)+'</b><span>'+(x.on?'Earned':esc(x.how))+'</span></div>'}).join('')+'</div></div>'}
+ h+='<div class="card"><h2>Settings</h2>'
+  +'<div class="kv"><span>How deep by default</span>'+seg('depth',DEPTHS,st.depth,'How deep by default')+'</div>'
+  +'<div class="kv"><span>Quizzes</span>'+seg('quizzes',[[true,'On'],[false,'Off']],st.quizzes,'Quizzes')+'</div>'
+  +'<div class="kv"><span>Badges and rings</span>'+seg('games',[[true,'On'],[false,'Off']],st.games,'Badges and rings')+'</div>'
+  +'<div class="kv"><span>Look</span>'+seg('theme',[['auto','Auto'],['light','Light'],['dark','Dark']],st.theme,'Look')+'</div>'
+  +'<div class="kv"><span>Mockup: which week it is</span>'+seg('week',[[1,'Week 1'],[2,'Week 2']],st.week,'Which week')+'</div>'
+  +'<div class="kv"><span>Start again</span><button type="button" class="btn" data-a="reset">Forget everything</button></div></div>';
+ return h}
+
+function vAgent(){
+ return'<a class="crumb" href="#/">‹ Projects</a><h1>The agent offers a lesson</h1><p class="muted">This is what you would see in your terminal after a piece of work. One question, and "not now" is always there.</p>'
+ +'<div class="term-box"><span class="dim">parcel-point $</span> claude<br><span class="dim">&gt;</span> move sending messages to a queue and add retries<br><br><span class="dim">... 14 files changed in 3 parts: API, Queue, Notifier</span><br>Done. Tests pass.'
+ +'<div class="ask">This changed how messages reach a customer. Do you want a lesson on it? About 5 minutes.<div class="btns" style="margin-top:12px"><button type="button" class="btn primary" data-a="offer" data-v="quiz">Lesson and quiz</button><button type="button" class="btn" data-a="offer" data-v="lesson">Lesson only</button><button type="button" class="btn" data-a="offer" data-v="no">Not now</button></div></div></div>'
+ +'<p class="note" style="margin-top:12px">"Not now" keeps the change for the weekly lesson. The question can be turned off per project.</p>'}
+
+function vMissing(){return'<h1>Not here</h1><p class="muted">This page is not in the mockup.</p><a class="btn" href="#/">Go to your projects</a>'}
+
+/* ---------- router ---------- */
+var ICON={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',book:'<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M8 7h7"/>',map:'<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="8.5" y="15" width="7" height="6" rx="1"/><path d="M6.5 10v2.5h11V10M12 12.5V15"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'};
+function navHtml(withIcons){var r=route(),c=st.cur,at=!r.length?'home':r[0]==='me'?'me':r[0]==='p'&&r[2]==='map'?'map':r[0]==='p'&&(r[2]==='lessons'||r[2]==='lesson'||r[2]==='quiz')?'book':r[0]==='p'||r[0]==='agent'?'home':'';
+ return[['home','#/','Home'],['book','#/p/'+c+'/lessons','Lessons'],['map','#/p/'+c+'/map','Map'],['me','#/me','Me']].map(function(x){return'<a href="'+x[1]+'"'+(at===x[0]?' class="on" aria-current="page"':'')+'>'+(withIcons?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[x[0]]+'</svg>':'')+x[2]+'</a>'}).join('')}
+function route(){var h=location.hash.replace(/^#\/?/,'');return h?h.split('/').map(decodeURIComponent):[]}
+function render(keep){var r=route(),h;
+ if(!r.length)h=vHome();
+ else if(r[0]==='me')h=vMe();
+ else if(r[0]==='agent')h=vAgent();
+ else if(r[0]==='p'){var p=proj(r[1]);if(!p)h=vMissing();else{if(st.cur!==p.id){st.cur=p.id;save()}var k=r[2];
+  h=!k?vProject(p):k==='lessons'?vLibrary(p):k==='map'?vMap(p):k==='lesson'?vLesson(p,r[3]):k==='week'?vWeek(p,+r[3]):k==='quiz'?vQuiz(p,r[3],r[3]==='week'?+r[4]:r[4]):vMissing()}}
+ else h=vMissing();
+ app.innerHTML=h;
+ document.getElementById('topnav').innerHTML=navHtml(false);
+ document.getElementById('footnav').innerHTML=navHtml(true);
+ if(!keep)window.scrollTo(0,0)}
+function applyTheme(){if(st.theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',st.theme)}
+function go(h){if(location.hash===h)render();else location.hash=h}
+
+/* ---------- actions ---------- */
+function cur(){return proj(st.cur)}
+var A={
+ close:closeSheet,
+ set:function(el){var k=el.dataset.k,v=el.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;else if(/^\d+$/.test(v))v=+v;st[k]=v;save();
+  if(k==='askDepth'){Array.prototype.forEach.call(el.parentNode.children,function(b){b.setAttribute('aria-pressed',String(b===el))});return}
+  if(k==='theme')applyTheme();if(k==='depth'||k==='week')run=null;render(true)},
+ term:function(el){var t=el.dataset.t;openSheet(t,'<p>'+fmt(cur().terms[t]||'No note for this word in the mockup.')+'</p>')},
+ ev:function(el){var f=el.dataset.f,x=cur().files[f];openSheet('Where this comes from','<p><code>'+esc(f)+'</code></p>'+(x?'<pre>'+esc(x).replace(/\{days\}/g,days())+'</pre>':'<p class="muted">No excerpt in the mockup.</p>')+'<p class="small muted" style="margin-top:10px">The statement was checked against this file.</p>')},
+ part:function(el){var p=cur(),x=part(p,el.dataset.id),s=ps(p.id);
+  var needs=x.needs.map(function(i){return part(p,i)}),by=p.parts.filter(function(y){return y.needs.indexOf(x.id)>=0}),ls=p.lessons.concat(p.asked.filter(function(l){return s.asked.indexOf(l.id)>=0})).filter(function(l){return l.parts.indexOf(x.id)>=0});
+  function btns(a){return a.length?'<div class="from" style="margin:4px 0 12px">'+a.map(function(y){return'<button type="button" class="chip" style="font-family:inherit" data-a="part" data-id="'+y.id+'">'+esc(y.name)+'</button>'}).join('')+'</div>':'<p class="muted small" style="margin:4px 0 12px">Nothing.</p>'}
+  openSheet(x.name,'<p>'+esc(x.line)+'</p><p class="grp-n" style="margin-top:12px">It needs</p>'+btns(needs)+'<p class="grp-n">Needed by</p>'+btns(by)+'<p class="grp-n">Lessons</p>'+(ls.length?'<ul class="list" style="margin-bottom:12px">'+ls.map(function(l){return'<li><a class="item" style="min-height:44px" href="#/p/'+p.id+'/lesson/'+l.id+'" data-a="close"><span class="grow">'+esc(l.title)+'</span>'+CHEV+'</a></li>'}).join('')+'</ul>':'<p class="muted small">None yet.</p>')+'<p class="grp-n">Files</p>'+evidence(x.files).replace('<span>From</span>',''));
+  withBadges(function(){s.seen[x.id]=true});if(route()[2]==='map'){var n=p.parts.filter(function(y){return s.seen[y.id]}).length,note=app.querySelector('.note');if(note)note.textContent=n+' of '+p.parts.length+' parts opened'}},
+ pick:function(el){if(run.checked)return;run.pick=+el.dataset.i;A._check()},
+ pickpart:function(el){if(run.checked)return;run.pick=el.dataset.id;A._check()},
+ seq:function(el){run.seq.push(+el.dataset.i);render(true)},
+ seqreset:function(){run.seq=[];render(true)},
+ seqcheck:function(){A._check()},
+ _check:function(){run.checked=true;run.res[run.i]=isRight(run.qs[run.i]);render(true);var w=document.getElementById('why');if(w&&w.scrollIntoView)w.scrollIntoView({block:'nearest',behavior:'smooth'})},
+ next:function(){run.i++;run.pick=null;run.checked=false;run.seq=[];render()},
+ done:function(el){var p=cur(),s=ps(p.id),id=el.dataset.id;if(s.done[id]){go('#/p/'+p.id+'/lessons');return}withBadges(function(){s.done[id]=true;touchDay()});toast('Marked as done');render(true)},
+ weekdone:function(el){var p=cur(),s=ps(p.id),n=+el.dataset.n;if(s.weeks[n]&&s.weeks[n].done){go('#/p/'+p.id);return}withBadges(function(){s.weeks[n]={done:true};touchDay()});toast('You are up to date');go('#/p/'+p.id)},
+ nextweek:function(){st.week=Math.min(2,st.week+1);save();toast('It is week '+st.week+' now');render()},
+ hint:function(el){var i=document.getElementById('askq');i.value=el.dataset.q;i.focus()},
+ askquiz:function(el){st.askQuiz=el.checked;save()},
+ ask:function(){var p=cur(),s=ps(p.id),q=(document.getElementById('askq').value||'').trim();
+  if(!q){toast('Type a question first');document.getElementById('askq').focus();return}
+  var hit=p.askMap.filter(function(m){return m[0].test(q)})[0];
+  if(!hit){openSheet('Not in the mockup','<p>In the real tool your agent writes this lesson from the repo, checks every statement and keeps it in the project.</p><p>The mockup has lessons ready for these:</p><div class="opts">'+p.askHints.map(function(x){return'<button type="button" class="opt" data-a="hintgo" data-q="'+esc(x[0])+'">'+esc(x[0])+'</button>'}).join('')+'</div>');return}
+  A._openAsked(p,hit[1])},
+ hintgo:function(el){closeSheet();document.getElementById('askq').value=el.dataset.q;A.ask()},
+ _openAsked:function(p,id){var s=ps(p.id),isAsked=p.asked.some(function(l){return l.id===id});
+  withBadges(function(){if(isAsked&&s.asked.indexOf(id)<0)s.asked.push(id);st.depth=st.askDepth;if(st.askQuiz)delete st.noquiz[p.id+'/'+id];else st.noquiz[p.id+'/'+id]=true});
+  toast(isAsked?'Lesson made and kept in this project':'A lesson on this exists already');go('#/p/'+p.id+'/lesson/'+id)},
+ askabout:function(el){var p=cur();openSheet('Ask about this lesson','<p>Paste this in your coding agent. It answers from this lesson’s own files, so the answer is short and about this project.</p><pre>/learn-ask '+esc(p.id)+'/'+esc(el.dataset.id)+' "your question"</pre><button type="button" class="btn block" style="margin-top:12px" data-a="copy" data-t="/learn-ask '+esc(p.id)+'/'+esc(el.dataset.id)+' &quot;your question&quot;">Copy</button><p class="small muted" style="margin-top:10px">A question that many people ask shows where the lesson has a gap.</p>')},
+ copy:function(el){var t=el.dataset.t;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('Copied')},function(){toast('Select the line and copy it')});else toast('Select the line and copy it')},
+ fb:function(el){var id=el.dataset.id;if(el.dataset.v==='up'){st.fb.push({l:st.cur+'/'+id,v:'up'});save();toast('Thanks. Noted.');return}
+  openSheet('What was not clear?','<label for="fbt" class="small muted">The next version of this lesson uses your note.</label><textarea id="fbt" style="margin:8px 0 12px"></textarea><button type="button" class="btn primary block" data-a="fbsend" data-id="'+esc(id)+'">Send</button>')},
+ fbsend:function(el){st.fb.push({l:st.cur+'/'+el.dataset.id,v:'down',t:document.getElementById('fbt').value});save();closeSheet();toast('Thanks. Kept for the next version.')},
+ signin:function(){openSheet('Sign in','<p class="muted">The real tool signs you in with your Google account. The mockup only asks a name and keeps it in this browser.</p><label for="nm" class="small muted">Your name</label><input type="text" id="nm" autocomplete="given-name" style="margin:6px 0 12px"><button type="button" class="btn primary block" data-a="signinok">Continue</button>');var i=document.getElementById('nm');if(i)i.focus()},
+ signinok:function(){var n=(document.getElementById('nm').value||'').trim();if(!n){toast('Type a name');return}st.user={name:n.slice(0,40)};save();closeSheet();render(true);toast('Signed in')},
+ signout:function(){st.user=null;save();render(true);toast('Signed out. Your progress stays in this browser.')},
+ reset:function(){openSheet('Forget everything?','<p>Your progress, badges and settings in this browser are removed.</p><div class="btns"><button type="button" class="btn" data-a="close">Keep them</button><button type="button" class="btn primary" data-a="resetok">Forget everything</button></div>')},
+ resetok:function(){st=fresh();save();run=null;applyTheme();closeSheet();go('#/');toast('Started again')},
+ offer:function(el){var v=el.dataset.v;if(v==='no'){toast('Kept for this week’s lesson');return}st.week=1;if(v==='lesson')st.noquiz['parcel-point/week1']=true;else delete st.noquiz['parcel-point/week1'];save();go('#/p/parcel-point/week/1')}
+};
+document.addEventListener('click',function(e){
+ if(e.target===sheet){closeSheet();return}
+ var el=e.target.closest('[data-a]');if(!el)return;var a=el.dataset.a;if(a.charAt(0)==='_'||!A[a])return;
+ if(el.tagName==='INPUT')return;
+ A[a](el)});
+document.addEventListener('change',function(e){var el=e.target;if(el&&el.dataset&&el.dataset.a==='askquiz')A.askquiz(el)});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='askq'){e.preventDefault();A.ask()}if(e.key==='Enter'&&e.target&&e.target.id==='nm'){e.preventDefault();A.signinok()}});
+window.addEventListener('hashchange',function(){closeSheet();render()});
+applyTheme();render();
+})();
+</script>
+</body>
+</html>
