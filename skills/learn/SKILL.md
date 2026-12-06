@@ -8,14 +8,23 @@ argument-hint: '["question"] [--lesson id] [--parts id,id] [--depth quick|normal
 
 The reader asked: $ARGUMENTS
 
-`${CLAUDE_PLUGIN_ROOT}` is this plugin's folder, `<repo>` the repository (the
-current one unless the reader names another), `<dir>` its course folder as
+(Where that line ends in a name with a dollar sign and not in a request,
+the request is what the reader wrote in the conversation.)
+
+`<plugin>` is this plugin's folder. In Claude Code it is `${CLAUDE_PLUGIN_ROOT}`.
+Where that still reads as a name in braces, or is empty (other agent tools
+do not fill it in), it is two folders above this file: run
+`cd -P "<this file's folder>/../.." && pwd` once and use the path it
+prints. The `-P` makes it right when the skill's folder is a link.
+
+`<repo>` is the repository (the current one unless the reader names
+another), `<dir>` its course folder as
 `learn.py find` reports it. You orchestrate; scripts find, count and check;
 subagents write and check. Every assignment you give a subagent names the
-plugin's folder, `${CLAUDE_PLUGIN_ROOT}` written out: the agents' rules call it
-`<plugin>` and cannot know it themselves. Before writing or extending a lesson, read the
+plugin's folder as a full path: the agents' rules call it `<plugin>` and
+cannot know it themselves. Before writing or extending a lesson, read the
 part "A lesson on request" of
-`${CLAUDE_PLUGIN_ROOT}/skills/tutorial-build/references/format.md`.
+`<plugin>/skills/tutorial-build/references/format.md`.
 
 ## Steps
 
@@ -35,7 +44,7 @@ part "A lesson on request" of
    shell touches:
 
    ```
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/learn.py" find <repo> --question - --lesson <id> --parts <ids> --depth <depth> [--quiz] <<'QUESTION'
+   python3 "<plugin>/scripts/learn.py" find <repo> --question - --lesson <id> --parts <ids> --depth <depth> [--quiz] <<'QUESTION'
    <the question, as the reader wrote it>
    QUESTION
    ```
@@ -75,7 +84,7 @@ part "A lesson on request" of
    reader the others by title. The files stay valid at every moment, so the
    request is recorded last:
    1. Plan:
-      `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/learn.py" extend <repo> --dir <dir> --id <lesson> --depth <depth> [--quiz]`.
+      `python3 "<plugin>/scripts/learn.py" extend <repo> --dir <dir> --id <lesson> --depth <depth> [--quiz]`.
       It writes nothing and may be run again. It prints what to add
       (`add_levels`, `add_quiz`, `next_section`) and `then_raise`.
    2. Do 6.1 to 6.5 for that lesson, with a writer's assignment that says:
@@ -83,7 +92,7 @@ part "A lesson on request" of
       on; add the quiz when `add_quiz` is true; touch nothing that exists.
       The checker's assignment names only the new sections and questions.
    3. When the lesson validates with the new parts (0 errors, 0 warnings):
-      `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/learn.py" raise <repo> --dir <dir> --id <lesson> --depth <depth> [--quiz]`
+      `python3 "<plugin>/scripts/learn.py" raise <repo> --dir <dir> --id <lesson> --depth <depth> [--quiz]`
       records the request in the lesson and its outline entry. It refuses
       while the lesson lacks a level or the quiz: then the writer has not
       added it yet.
@@ -94,12 +103,12 @@ part "A lesson on request" of
 6. **`write`.** First look at `unfinished`: an entry for this request (the
    same question, parts, depth and quiz) is reused by `add` with its id; one
    for another request that nobody is writing goes with
-   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/learn.py" drop <repo> --dir <dir> --id <id>`.
+   `python3 "<plugin>/scripts/learn.py" drop <repo> --dir <dir> --id <id>`.
    Pick an id (lower case with dashes) and a title (at most 60 characters,
    in the project's own words, without a single quote). Run
 
    ```
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/learn.py" add <repo> --dir <dir> --id <id> --title '<title>' --parts <ids> --depth <depth> [--quiz] [--after <lesson>] --question - <<'QUESTION'
+   python3 "<plugin>/scripts/learn.py" add <repo> --dir <dir> --id <id> --title '<title>' --parts <ids> --depth <depth> [--quiz] [--after <lesson>] --question - <<'QUESTION'
    <the question, as the reader wrote it>
    QUESTION
    ```
@@ -111,7 +120,7 @@ part "A lesson on request" of
    and ask them to put it otherwise. Then:
    1. Start **one** lesson-writer subagent: agent `code-to-tutorial:lesson-writer`;
       when that agent type is not offered, a general agent given the file
-      `${CLAUDE_PLUGIN_ROOT}/agents/lesson-writer.md` as its rules. Its
+      `<plugin>/agents/lesson-writer.md` as its rules. Its
       assignment names the repo, `<dir>` and the plugin's folder; the lesson id, its file, its
       step and its `asked` object (all from `add`); the question in the
       reader's words; the parts and where to start reading (their `paths`);
@@ -120,14 +129,14 @@ part "A lesson on request" of
       which the new lesson must not repeat and may name ("the lesson X
       covers this"); and the repo's `never_read` and `never_write`.
    2. Validate it yourself:
-      `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate.py" <repo> --dir <dir> --only <id>`
+      `python3 "<plugin>/scripts/validate.py" <repo> --dir <dir> --only <id>`
       must print `0 errors`. A subagent's report is a claim, not a result.
       Send errors back to the writer and validate again. When the writer
       fails for good, `drop` the entry (a lesson file it left is the
       writer's to finish or remove first).
    3. Start one **fresh** claim-checker subagent (agent
       `code-to-tutorial:claim-checker`; when that agent type is not offered,
-      a general agent given `${CLAUDE_PLUGIN_ROOT}/agents/claim-checker.md`
+      a general agent given `<plugin>/agents/claim-checker.md`
       as its rules). It did not write the lesson. Its assignment names the
       repo, `<dir>`, the plugin's folder, the lesson (for an extension, its
       new sections and questions) and the repo's `never_read`. It writes
@@ -144,7 +153,7 @@ part "A lesson on request" of
       one, the writer takes out every statement that is still `wrong`, with
       the sentence that says it (`"resolved": "removed"`): a wrong statement
       is never published. What is `partly` or `not_found` stays, marked.
-   6. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/assemble.py" <repo> --dir <dir>`.
+   6. `python3 "<plugin>/scripts/assemble.py" <repo> --dir <dir>`.
    7. Tell the reader the address
       (`<dir>/site/index.html#/p/<project>/lesson/<id>`), the reading time
       at their depth, the number of questions, what stays marked, with the
@@ -154,7 +163,8 @@ part "A lesson on request" of
 7. **The offer after a piece of work.** When you have finished a piece of
    work in a repository that has a course, and the work changed how a part
    works, you may ask once, with the question tool (AskUserQuestion in
-   Claude Code), one question with three options: "A lesson on what
+   Claude Code; in plain words where there is none), one question with
+   three options: "A lesson on what
    changed", "A lesson and a quiz", "Not now". Never before the work is
    done, never more than once in a session, and not again in the session
    after "Not now". On a lesson: step 6, with a question that says what

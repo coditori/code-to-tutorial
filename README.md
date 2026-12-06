@@ -42,6 +42,42 @@ To look before installing: copy `viewer/index.html` next to
 `tests/fixtures/sample/data.js` and open it in a browser. That is the viewer
 on a small invented course.
 
+## In other agent tools, with other models
+
+There is no plugin per model. The tool is two skills in the open Agent
+Skills format (`skills/*/SKILL.md`), four Python scripts and two rule files.
+Whatever model the agent tool runs (GPT, Gemini, a local one) follows the
+same files. What differs from tool to tool is only how it finds the skills.
+
+The agent tool must be able to run `python3` and to start subagents: the
+writers and the checkers each work in a fresh context.
+
+**opencode.** Clone the repository and name its `skills` folder in
+`~/.config/opencode/opencode.json`, or in one project's `opencode.json`:
+
+```bash
+git clone https://github.com/coditori/code-to-tutorial
+```
+
+```json
+{ "skills": ["/full/path/to/code-to-tutorial/skills"] }
+```
+
+Pick the model with `/models`, then ask in words: "build a course about
+this repository" loads `tutorial-build`, "teach me how X works" loads
+`learn`. Keep the whole clone: the skills run the scripts beside them.
+
+**Other tools that read Agent Skills** (Codex, Copilot CLI, Gemini CLI,
+Cursor): clone it, then link `skills/tutorial-build` and `skills/learn`
+into the tool's skills folder. Not tested yet. An installer that copies
+only the two skill folders (`npx skills add`) does not work yet, because
+the scripts live outside them.
+
+What was tested, on 2026-12-06: opencode 2.4.4 with `gpt-5.3-codex` found
+both skills, worked out the plugin's folder and ran the scan on a small
+repository. A whole course has only been built with Claude in Claude Code;
+how good a course another model writes is not known yet.
+
 ## Status
 
 The owner decided on 2026-12-05 to build it for his own use first
