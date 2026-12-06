@@ -6,7 +6,8 @@
  *
  * folder   holds index.html and data.js (an assembled site/). Without it, a temp folder is
  *          made from viewer/index.html and tests/fixtures/sample/data.js.
- * PLAYWRIGHT  path to the playwright package (it is not a dependency of this repo).
+ * PLAYWRIGHT  path to the playwright package (it is not a dependency of this repo); without it,
+ *             a playwright that Node finds by itself (npm install -g playwright, or NODE_PATH).
  * SHOTS       a folder for screenshots; none are taken when it is not set.
  *
  * It reads window.COURSE to find the projects, lessons and weeks to visit. At six window
@@ -21,8 +22,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const PW = process.env.PLAYWRIGHT || '/home/ario/Documents/incube/carbitrage-web/frontend/node_modules/playwright';
-const { chromium } = require(PW);
+let chromium;
+try { ({ chromium } = require(process.env.PLAYWRIGHT || 'playwright')); } catch (e) {
+  console.error('Playwright not found: set PLAYWRIGHT to the path of a playwright package (' + String(e.message).split('\n')[0] + ').');
+  process.exit(2);
+}
 const ROOT = path.resolve(__dirname, '..');
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -58,7 +62,7 @@ function routesFor(C) {
       R.push(b + '/lesson/' + enc(l.id));
       const last = (l.sections || []).slice(-1)[0];
       if (last) R.push(b + '/lesson/' + enc(l.id) + '/' + enc(last.id));
-      if ((l.quiz || []).length) R.push(b + '/quiz/lesson/' + enc(l.id));
+      R.push(b + '/quiz/lesson/' + enc(l.id));   // a lesson without a quiz must answer its quiz address too
     }
     for (const w of p.weeks || []) {
       R.push(b + '/week/' + enc(w.id));
@@ -71,8 +75,20 @@ function routesFor(C) {
 // Runs in the page: what is wrong with what is drawn now. scope: 'main' or '#sheet'.
 function inspect(scope) {
   const W = window.innerWidth, phone = W < 768, root = document.querySelector(scope);
-  const out = { over: document.documentElement.scrollWidth - W, small: [], tiny: [], wide: [], overlap: [], edge: [], words: [], empty: !root || !root.innerText.trim() };
+  const out = { over: document.documentElement.scrollWidth - W, small: [], tiny: [], wide: [], overlap: [], edge: [], words: [], graph: [], empty: !root || !root.innerText.trim() };
   if (!root) return out;
+  // the map's graph: its parts are placed by script, so the rules for boxes in the flow do not reach them
+  const g = root.querySelector('#graph');
+  if (g) {
+    const gb = g.getBoundingClientRect(), ns = [...g.querySelectorAll('.node')].map(n => ({ id: n.dataset.id, r: n.getBoundingClientRect() }));
+    if (!ns.length) out.graph.push('no part drawn');
+    if (gb.height < 44) out.graph.push('no height');
+    ns.forEach((a, i) => {
+      if (a.r.left < gb.left - 0.5 || a.r.right > gb.right + 0.5 || a.r.top < gb.top - 0.5 || a.r.bottom > gb.bottom + 0.5) out.graph.push('outside the graph: ' + a.id);
+      ns.slice(i + 1).forEach(c => { if (Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left) > 0.5 && Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top) > 0.5) out.graph.push('parts overlap: ' + a.id + ' / ' + c.id); });
+    });
+    g.querySelectorAll('.e').forEach(e => { const b = e.getBoundingClientRect(); if (/NaN|undefined/.test(e.getAttribute('d')) || b.left < gb.left - 14 || b.right > gb.right + 14) out.graph.push('arrow badly drawn: ' + e.dataset.a + ' > ' + e.dataset.b); });
+  }
   const vis = el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? b : null; };
   const name = el => `${el.tagName.toLowerCase()}${el.className ? '.' + String(el.className).trim().split(/\s+/).join('.') : ''}|${(el.innerText || el.value || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 28)}`;
   const targets = scope === 'main' ? 'main a, main button, main input, main textarea, .foot a, .top a' : scope + ' a, ' + scope + ' button, ' + scope + ' input, ' + scope + ' textarea';
@@ -123,6 +139,7 @@ function report(tag, r) {
   if (r.overlap.length) problem(`${tag} overlap: ${[...new Set(r.overlap)].slice(0, 6).join(' ; ')}`);
   if (r.edge.length) problem(`${tag} closer than 12 px to the edge of its card or the window: ${[...new Set(r.edge)].slice(0, 6).join(' ; ')}`);
   if (r.words.length) problem(`${tag} bad text: ${r.words.join(', ')}`);
+  if (r.graph.length) problem(`${tag} the graph: ${[...new Set(r.graph)].slice(0, 6).join(' ; ')}`);
 }
 
 function watch(page, tag, ignore) {
@@ -217,6 +234,11 @@ async function sweep(browser, C, key, sizes, opts) {
           report(`[${tag}] d${depth} part sheet`, await page.evaluate(inspect, '#sheet'));
           await closeSheet(page, `[${tag}] d${depth} part sheet`);
         }
+        if (await page.locator('main .seg button[data-k=mapAll][data-v=true]').count()) {
+          await page.click('main .seg button[data-k=mapAll][data-v=true]'); await page.waitForTimeout(30);
+          report(`[${tag}] d${depth} map with all parts`, await page.evaluate(inspect, 'main')); n++;
+          await page.click('main .seg button[data-k=mapAll][data-v=false]'); await page.waitForTimeout(30);
+        }
       }
     }
     if (SHOTS && opts.shots) for (const [r, f] of opts.shots) {
@@ -266,6 +288,21 @@ async function runQuiz(page, qs, wrongFirst) {
 const byDepth = (qs, d) => (qs || []).filter(q => (q.level || 1) <= d);
 const clip = page => page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
 const text = async (page, sel) => ((await page.locator(sel).first().innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+// The rule of the ask card, read from the data: a lesson covers a starred part at a depth when it has every
+// level up to that depth, and, when a quiz is asked, a question at or under it. A lesson on request may stop early.
+const lv = x => +(x && x.level) || 1;
+const reach = l => { const h = new Set((l.sections || []).map(lv)); let k = 0; while (h.has(k + 1)) k++; return k; };
+const quizAt = (l, d) => (l.quiz || []).some(q => lv(q) <= d);
+const covers = (l, d, qz) => reach(l) >= d && (!qz || quizAt(l, d));
+const lessonsOf = (p, x) => (x.lessons || []).map(i => p.lessons.find(l => l.id === i)).filter(Boolean);
+const DEPTH_WORD = { 1: 'quick', 2: 'normal', 3: 'deep' };
+const DEPTH_NAME = { 1: 'Quick', 2: 'Normal', 3: 'Deep' };
+// Put the starred parts and the ask card's choices in this browser's state, then reload.
+async function setAsk(page, key, pid, want, depth, quiz) {
+  await page.evaluate(([k, pid, want, depth, quiz]) => { const s = JSON.parse(localStorage.getItem(k) || '{}'); s.p = s.p || {}; s.p[pid] = s.p[pid] || {}; s.p[pid].want = want; s.askDepth = depth; s.askQuiz = quiz; localStorage.setItem(k, JSON.stringify(s)); }, [key, pid, want, depth, quiz]);
+  await page.reload(); await page.waitForTimeout(40);
+}
+const stateOf = (page, key) => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}'), key);
 
 async function walk(browser, C, key) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -474,9 +511,139 @@ async function walk(browser, C, key) {
       }
       const note = await text(page, '#seen-note');
       expect(note === `${p.parts.length} of ${p.parts.length} parts opened`, 'walk: map note says ' + note);
+      // the graph: one arrow for every need, in both views, and a tapped part lights its own arrows
+      const ids0 = new Set(p.parts.map(x => x.id)), needs = [];
+      p.parts.forEach(x => [...new Set(x.needs || [])].forEach(y => { if (ids0.has(y) && y !== x.id) needs.push(x.id + '>' + y); }));
+      const drawn = () => page.evaluate(() => ({ nodes: [...document.querySelectorAll('#graph .node')].map(x => x.dataset.id), arrows: [...document.querySelectorAll('#graph .e')].map(x => x.dataset.a + '>' + x.dataset.b), hot: [...document.querySelectorAll('#graph .e.hot')].map(x => x.dataset.a + '>' + x.dataset.b), sel: document.getElementById('graph').classList.contains('sel') }));
+      const same = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+      await page.locator('#graph').click({ position: { x: 2, y: 2 } });
+      const hasSwitch = await page.locator('main .seg button[data-k=mapAll]').count();
+      let g1 = await drawn();
+      expect(!g1.sel, 'walk: a tap on the ground of the graph does not let the part go');
+      const shown = new Set(g1.nodes), touching = needs.filter(e => e.split('>').some(i => shown.has(i)));
+      expect(same(g1.arrows, hasSwitch ? touching : needs), `walk: the graph draws ${g1.arrows.length} arrows for ${(hasSwitch ? touching : needs).length} needs of the parts it shows`);
+      if (hasSwitch) {
+        expect(g1.nodes.length < p.parts.length, 'walk: the main view shows every part');
+        await shot('12b-map-main');
+        await page.click('main .seg button[data-k=mapAll][data-v=true]'); await page.waitForTimeout(40);
+        g1 = await drawn();
+        expect(g1.nodes.length === p.parts.length && same(g1.arrows, needs), `walk: all parts: ${g1.nodes.length} parts and ${g1.arrows.length} arrows, the map has ${p.parts.length} and ${needs.length}`);
+        await shot('12c-map-all', true);
+        await page.reload(); await page.waitForTimeout(60);
+        expect((await drawn()).nodes.length === p.parts.length, 'walk: the choice of all parts is not kept');
+      }
+      const busy = p.parts.map(x => ({ id: x.id, mine: needs.filter(e => e.split('>').includes(x.id)) })).sort((a, b) => b.mine.length - a.mine.length)[0];
+      if (busy.mine.length) {
+        await page.locator(`#graph .node[data-id="${busy.id}"]`).click();
+        expect(await page.evaluate(() => document.getElementById('sheet').open), 'walk: a part of the graph opens no sheet');
+        await page.click('#sheet [data-a=close]');
+        g1 = await drawn();
+        expect(g1.sel && same(g1.hot, busy.mine), `walk: part ${busy.id} lights ${g1.hot.length} arrows, it has ${busy.mine.length}`);
+        await shot('12d-map-part-lit', true);
+        log.push(`graph: ${needs.length} needs drawn as arrows; ${busy.id} lights ${g1.hot.length}`);
+      }
+      if (hasSwitch) { await page.click('main .seg button[data-k=mapAll][data-v=false]'); await page.waitForTimeout(40); }
       log.push('map: ' + note + ', parts without a lesson ' + p.parts.filter(x => !(x.lessons || []).length).length);
     }
 
+  });
+
+  // want to learn: the star on a part's sheet keeps a list in this browser, and Ask for a lesson takes it along
+  await step('want to learn', async () => {
+    if (!(p.parts || []).length) return;
+    await go(b + '/map');
+    const kept = () => page.evaluate(([k, id]) => ((JSON.parse(localStorage.getItem(k) || '{}').p || {})[id] || {}).want || [], [key, p.id]);
+    // a part of the main view with a lesson that has Normal and a quiz (the card's first choices), else any with a lesson
+    const nodes = (await page.evaluate(() => [...document.querySelectorAll('#graph .node')].map(n => n.dataset.id))).map(id => p.parts.find(y => y.id === id)).filter(Boolean);
+    const x = nodes.find(y => lessonsOf(p, y).some(l => covers(l, 2, true))) || nodes.find(y => (y.lessons || []).length) || p.parts[0];
+    await page.locator(`#graph .node[data-id="${x.id}"]`).click();
+    const star = page.locator('#sheet [data-a=want]');
+    expect((await star.getAttribute('aria-pressed')) === 'false', 'walk: the star is on before it was tapped');
+    const w0 = await star.evaluate(e => e.getBoundingClientRect().width);
+    await star.click(); await page.waitForTimeout(40);
+    expect((await star.getAttribute('aria-pressed')) === 'true' && (await text(page, '#sheet [data-a=want]')).includes('★'), 'walk: the star does not turn on');
+    expect(Math.abs((await star.evaluate(e => e.getBoundingClientRect().width)) - w0) < 1, 'walk: the star button changes its width when pressed');
+    report('[walk] part sheet with the star on', await page.evaluate(inspect, '#sheet'));
+    await shot('13c-part-sheet-star');
+    await page.click('#sheet [data-a=close]');
+    expect((await kept()).join() === x.id, 'walk: the wanted part is not kept in this browser: ' + (await kept()).join());
+    expect(await page.locator(`#graph .node.want[data-id="${x.id}"]`).count() === 1, 'walk: the graph does not mark the wanted part');
+    expect((await text(page, '#wantbox')).includes(x.name), 'walk: the map page does not list the wanted part');
+    expect(await page.locator(`main .parts.lines .part[data-id="${x.id}"] .wantm`).count() === 1, 'walk: the list of parts does not mark the wanted part');
+    report('[walk] map with a wanted part', await page.evaluate(inspect, 'main'));
+    await shot('12e-map-want', true);
+    await page.reload(); await page.waitForTimeout(60);
+    expect(await page.locator(`#graph .node.want[data-id="${x.id}"]`).count() === 1 && (await kept()).join() === x.id, 'walk: the wanted part is gone after a reload');
+    await page.click('#wantbox [data-a=toask]'); await page.waitForTimeout(80);
+    expect(await page.locator(`#askwant [data-a=unwant][data-id="${x.id}"]`).count() === 1, 'walk: Ask for a lesson does not show the wanted part');
+    expect(await page.evaluate(() => { const r = document.getElementById('askcard').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'walk: the ask card is not in view after "Ask for a lesson"');
+    await page.fill('#askq', '');
+    await page.click('main [data-a=ask]'); await page.waitForTimeout(60);
+    const st0 = await stateOf(page, key), d0 = +st0.askDepth || 2, qz0 = st0.askQuiz !== false;
+    const full = lessonsOf(p, x).filter(l => covers(l, d0, qz0));
+    const found = await page.evaluate(() => [...document.querySelectorAll('#askres a.item .t')].map(e => e.innerText.trim()));
+    const cmd = (await page.locator('#askcmd').count()) ? await text(page, '#askcmd') : '';
+    if (full.length) {
+      // (a) a starred part with a lesson that has the depth and the quiz asked for, no question: those lessons, no command
+      expect(!cmd && !(await text(page, 'main')).includes('/learn'), `walk: ${x.id} has a lesson at ${DEPTH_NAME[d0]}${qz0 ? ' with a quiz' : ''}, yet the card hands out a command: ${cmd}`);
+      expect(found.length === Math.min(full.length, 4) && found.every(t => full.some(l => l.title === t)), `walk: for ${x.id} the card offers ${found.join(' | ')}; the lessons that cover it are ${full.map(l => l.title).join(' | ')}`);
+      expect(/cover the parts? you marked/.test(await text(page, '#askres h3')), 'walk: the lessons of a covered part are not headed as covering it: ' + await text(page, '#askres h3'));
+      expect((await text(page, '#askres')).includes('Type a question'), 'walk: the card does not say that a question gets a command');
+    } else expect(cmd.startsWith(`/learn --parts ${x.id} --depth `), 'walk: the command for a wanted part is ' + cmd);
+    report('[walk] ask with a wanted part', await page.evaluate(inspect, 'main'));
+    await shot('14b-ask-want', true);
+    log.push(`want to learn: ${x.id}, no question: ${cmd ? 'command ' + cmd : 'no command'}, lessons offered ${found.length}`);
+    // (b) the same part with a typed question: the lessons that may answer it, then the command with the question and the part
+    const q = `What does the ${x.name} do?`;
+    await page.fill('#askq', q);
+    await page.click('main [data-a=ask]'); await page.waitForTimeout(60);
+    const cmdQ = await text(page, '#askcmd'), wantQ = `/learn "${q.replace(/"/g, "'")}" --parts ${x.id} --depth ${DEPTH_WORD[d0]}${qz0 ? ' --quiz' : ''}`;
+    expect(cmdQ === wantQ, `walk: with a question and a starred part the command is "${cmdQ}", not "${wantQ}"`);
+    expect(await page.evaluate(() => { const h = document.querySelector('#askres h3'), pre = document.getElementById('askcmd'); return !!h && !!pre && /may answer it/.test(h.innerText) && !!(h.compareDocumentPosition(pre) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'walk: with a question the lessons that may answer it do not come before the command');
+    expect((await text(page, '#askres')).includes('If your agent does not know /learn, use /code-to-tutorial:learn'), 'walk: no line for an agent that does not know /learn');
+    await page.click('main [data-a=copycmd]'); await page.waitForTimeout(80);
+    const c1 = await clip(page); if (c1 !== null) expect(c1 === wantQ, 'walk: Copy copied ' + JSON.stringify(c1) + ', not the command alone');
+    report('[walk] ask with a wanted part and a question', await page.evaluate(inspect, 'main'));
+    await shot('14c-ask-want-question', true);
+    log.push(`want to learn: ${x.id} with a question: ${cmdQ}`);
+    await page.fill('#askq', '');
+    await page.click(`#askwant [data-a=unwant][data-id="${x.id}"]`); await page.waitForTimeout(60);
+    expect((await kept()).length === 0 && await page.locator('#askwant').count() === 0, 'walk: the × does not take the part off the list');
+    await page.click('main [data-a=ask]'); await page.waitForTimeout(40);
+    expect((await text(page, '#toast')).includes('Type a question'), 'walk: asking with no question and no part says nothing');
+    await page.reload(); await page.waitForTimeout(60);
+  });
+
+  // (c) what a starred part lacks: a part whose lessons stop before Normal, and a part without a lesson, get the
+  // command and a line that says what is missing; at Quick without a quiz the short lesson is enough
+  await step('ask what is missing', async () => {
+    const short = p.parts.find(x => { const ls = lessonsOf(p, x); return ls.length && ls.every(l => reach(l) < 2) && ls.some(l => reach(l) >= 1); });
+    const none = p.parts.find(x => !lessonsOf(p, x).length);
+    if (!short && !none) { log.push('ask what is missing: every part has a lesson at Normal'); return; }
+    for (const [x, tag] of [[short, '14d-ask-short-lesson'], [none, '14e-ask-no-lesson']]) {
+      if (!x) continue;
+      const ls = lessonsOf(p, x);
+      await setAsk(page, key, p.id, [x.id], 2, true);
+      await go(single ? '' : b);
+      await page.click('main [data-a=ask]'); await page.waitForTimeout(60);
+      const cmd = await text(page, '#askcmd'), line = await text(page, '#askres .lacks'), want = `/learn --parts ${x.id} --depth normal --quiz`;
+      expect(cmd === want, `walk: starred ${x.id} at Normal with a quiz: the command is "${cmd}", not "${want}"`);
+      const say = !ls.length ? [`${x.name} has no lesson yet`] : [x.name, 'no deeper than ' + DEPTH_NAME[Math.max(...ls.map(reach))]].concat(ls.some(l => quizAt(l, 2)) ? [] : ['no quiz']);
+      expect(say.every(w => line.includes(w)), `walk: for ${x.id} the card says "${line}", not what is missing (${say.join(', ')})`);
+      const found = await page.evaluate(() => [...document.querySelectorAll('#askres a.item .t')].map(e => e.innerText.trim()));
+      expect(found.length === Math.min(ls.length, 4) && found.every(t => ls.some(l => l.title === t)), `walk: the lessons ${x.id} has are not shown: ${found.join(' | ')}`);
+      report(`[walk] ask, ${x.id} lacks`, await page.evaluate(inspect, 'main'));
+      await shot(tag, true);
+      log.push(`ask what is missing: ${x.id} says "${line}", command ${cmd}`);
+      if (ls.length) {
+        // at Quick without a quiz its lesson is enough: the lesson, and no command
+        await page.click('main [data-k=askDepth][data-v="1"]'); await page.uncheck('#askquiz'); await page.waitForTimeout(40);
+        const t = await text(page, '#askres');
+        expect(!(await page.locator('#askcmd').count()) && ls.filter(l => reach(l) >= 1).every(l => t.includes(l.title)), `walk: at Quick without a quiz ${x.id}'s lesson is enough, yet the card says: ${t.slice(0, 120)}`);
+        log.push(`ask what is missing: ${x.id} at Quick without a quiz: ${(await page.locator('#askcmd').count()) ? 'command' : 'no command'}`);
+      }
+    }
+    await setAsk(page, key, p.id, [], 2, true);
   });
 
   // ask for a lesson
@@ -519,6 +686,86 @@ async function walk(browser, C, key) {
 
   });
 
+  // lessons on request: under their own step, each says what was asked; (d) one without a quiz offers none, its quiz
+  // address says so, and it is marked done by hand; (e) one checked at another commit names that commit; (f) a section
+  // checked at its own commit (added later) names that commit on its source sheet
+  await step('lessons on request', async () => {
+    const asked = p.lessons.filter(l => l.asked && typeof l.asked === 'object');
+    if (!asked.length) { log.push('lessons on request: none in this course'); return; }
+    const stp = p.steps.find(s => s.asked);
+    await go(b + '/lessons');
+    const card = page.locator('main .card').filter({ has: page.locator('h2', { hasText: new RegExp('^' + reEsc(stp ? stp.name : 'Asked for') + '$') }) });
+    expect(await card.count() === 1, 'walk: the library has no card for the step of lessons on request');
+    for (const l of asked) expect(await card.locator(`a[href$="/lesson/${enc(l.id)}"]`).count() === 1, `walk: ${l.id} does not stand under the step of lessons on request`);
+    expect(!(await card.locator('.grp-n').count()), 'walk: the step of lessons on request is numbered like a step of the course');
+    report('[walk] library with lessons on request', await page.evaluate(inspect, 'main'));
+    await shot('19a-library-asked', true);
+    for (const l of asked) {
+      await go(b + '/lesson/' + enc(l.id));
+      const line = await text(page, 'main .asked'), a = l.asked, q = String(a.question || '').replace(/\s+/g, ' ').trim();
+      const names = (a.parts || []).map(i => (p.parts.find(x => x.id === i) || {}).name || i);
+      expect(q ? line.startsWith('Asked: ') && line.includes(q) : line.startsWith('Asked for: ') && names.every(n => line.includes(n)), `walk: ${l.id} says "${line}"`);
+      if (a.on) expect(line.includes(String(a.on).slice(0, 4)), `walk: ${l.id} does not give the day it was asked: "${line}"`);
+      log.push(`asked: ${l.id} "${line}"`);
+    }
+    const nq = asked.find(l => !(l.quiz || []).length);
+    if (nq) {
+      const top = Math.max(...nq.sections.map(lv));
+      await setState(page, key, { depth: 3 });
+      await go(b + '/lesson/' + enc(nq.id));
+      const t = await text(page, 'main');
+      expect(!(await page.locator('main a[href*="/quiz/"]').count()) && !/Take the quiz/.test(t), `walk: ${nq.id} has no quiz, yet its page offers one`);
+      expect(await page.locator('main .sec').count() === nq.sections.length, `walk: at Deep ${nq.id} does not show all its ${nq.sections.length} sections`);
+      if (top < 3) expect(t.includes('This lesson goes no deeper than ' + DEPTH_NAME[top]), `walk: at Deep ${nq.id} does not say it goes no deeper than ${DEPTH_NAME[top]}`);
+      report('[walk] lesson on request at Deep', await page.evaluate(inspect, 'main'));
+      await shot('19b-asked-lesson-deep', true);
+      await go(b + '/quiz/lesson/' + enc(nq.id));
+      const qt = await text(page, 'main');
+      expect(/no quiz/i.test(qt) && !/Question \d+ of/.test(qt) && !(await page.locator('main .opt, main .part').count()) && (await page.locator(`main a[href$="/lesson/${enc(nq.id)}"]`).count()) >= 1, `walk: the quiz address of ${nq.id} shows: ${qt.slice(0, 90)}`);
+      report('[walk] quiz address of a lesson without a quiz', await page.evaluate(inspect, 'main'));
+      await shot('19c-asked-quiz-address');
+      log.push(`no quiz: ${nq.id}'s quiz address says "${qt.slice(0, 70)}"`);
+      await page.locator(`main a.btn[href$="/lesson/${enc(nq.id)}"]`).click(); await page.waitForTimeout(60);
+      await page.click('main [data-a=done]'); await page.waitForTimeout(60);
+      const s = ((await stateOf(page, key)).p || {})[p.id] || {};
+      expect(!!(s.done || {})[nq.id] && (await page.locator('main .tag.good', { hasText: 'Done' }).count()) === 1, `walk: ${nq.id} without a quiz cannot be marked done`);
+      if (top < 3) expect(!(s.deep || {})[nq.id], `walk: ${nq.id} goes no deeper than ${DEPTH_NAME[top]}, yet done at Deep counts as gone deep`);
+      log.push(`no quiz: ${nq.id} marked done ${!!(s.done || {})[nq.id]}, counted as deep ${!!(s.deep || {})[nq.id]}`);
+      await setState(page, key, { depth: depthNow });
+    }
+    const cm = p.lessons.find(l => l.commit && l.commit !== (p.checked || {}).commit);
+    if (cm) {
+      await go(b + '/lesson/' + enc(cm.id));
+      expect((await text(page, 'main')).includes(cm.commit), `walk: ${cm.id} was checked at ${cm.commit}, its page does not say so`);
+      report('[walk] lesson checked at another commit', await page.evaluate(inspect, 'main'));
+      await shot('19d-asked-commit', true);
+      const sec = cm.sections.find(x => x.check === 'supported' && (x.evidence || []).length && lv(x) <= depthNow);
+      if (sec) {
+        await page.locator(`#sec-${sec.id} .chip`).first().click();
+        const t = await text(page, '#sheet');
+        const want = typeof sec.commit === 'string' && sec.commit ? sec.commit : cm.commit;
+        expect(t.includes('at commit ' + want + '.'), `walk: the source sheet of ${cm.id}/${sec.id} does not name its commit ${want}: ${t.slice(-90)}`);
+        await shot('19e-asked-commit-source');
+        await page.click('#sheet [data-a=close]');
+      }
+      log.push(`checked at another commit: ${cm.id} names ${cm.commit}`);
+    }
+    const own = [];
+    p.lessons.forEach(l => l.sections.forEach(x => { if (typeof x.commit === 'string' && x.commit && x.check === 'supported' && (x.evidence || []).length) own.push([l, x]); }));
+    if (own.length) {
+      const [l, x] = own[0];
+      await setState(page, key, { depth: 3 });
+      await go(b + '/lesson/' + enc(l.id));
+      await page.locator(`#sec-${x.id} .chip`).first().click();
+      const t = await text(page, '#sheet');
+      expect(t.includes('at commit ' + x.commit + '.'), `walk: the source sheet of ${l.id}/${x.id} does not name its own commit ${x.commit}: ${t.slice(-90)}`);
+      await shot('19f-section-commit-source');
+      await page.click('#sheet [data-a=close]');
+      await setState(page, key, { depth: depthNow });
+      log.push(`section checked at its own commit: ${l.id}/${x.id} names ${x.commit}`);
+    }
+  });
+
   // feedback
   await step('feedback', async () => {
     await go(b + '/lesson/' + enc(la.id));
@@ -536,8 +783,8 @@ async function walk(browser, C, key) {
     await go('#/me');
     await page.click('main [data-a=signin]');
     expect((await text(page, '#sheet')).includes('this browser'), 'walk: sign-in does not say it stays in this browser');
-    await page.fill('#nm', 'Ario'); await page.keyboard.press('Enter'); await page.waitForTimeout(80);
-    expect((await text(page, 'main h1')) === 'Ario', 'walk: signed in, but the page is not named');
+    await page.fill('#nm', 'Robin Test'); await page.keyboard.press('Enter'); await page.waitForTimeout(80);
+    expect((await text(page, 'main h1')) === 'Robin Test', 'walk: signed in, but the page is not named');
     const fbText = await text(page, 'main .card:has(h2:text("Feedback you gave"))');
     expect(/2 times/.test(fbText), 'walk: feedback count: ' + fbText);
     await page.click('main [data-a=copyfb]'); await page.waitForTimeout(80);
@@ -553,7 +800,9 @@ async function walk(browser, C, key) {
   // went deep: finish a lesson at depth Deep
   await step('went deep', async () => {
     await setState(page, key, { depth: 3 });
-    const deepL = p.lessons.find(l => !l.quiz.length) || p.lessons[p.lessons.length - 1];
+    // a lesson with a Deep part: one that stops before Deep does not count as gone deep
+    const hasDeep = l => (l.sections || []).some(x => lv(x) >= 3);
+    const deepL = p.lessons.find(l => !(l.quiz || []).length && hasDeep(l)) || [...p.lessons].reverse().find(hasDeep) || p.lessons[p.lessons.length - 1];
     await go(b + '/lesson/' + enc(deepL.id));
     await page.click('main [data-a=done]'); await page.waitForTimeout(60);
     await go('#/me');
@@ -620,7 +869,8 @@ async function walk(browser, C, key) {
   // a laptop
   const d = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const p2 = await d.newPage(); watch(p2, 'desk');
-  for (const [h, n] of [[single ? '' : b, '20-desk-project'], [b + '/lesson/' + enc(p.lessons[0].id), '21-desk-lesson'], [b + '/map', '22-desk-map'], [b + '/report', '23-desk-report']]) {
+  const asked = p.lessons.filter(l => l.asked).map(l => [b + '/lesson/' + enc(l.id), '24-desk-' + l.id]);
+  for (const [h, n] of [[single ? '' : b, '20-desk-project'], [b + '/lesson/' + enc(p.lessons[0].id), '21-desk-lesson'], [b + '/map', '22-desk-map'], [b + '/report', '23-desk-report'], [b + '/lessons', '25-desk-lessons']].concat(asked)) {
     await p2.goto(URL + h); await p2.waitForTimeout(60);
     if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, n + '.png'), fullPage: true });
   }
@@ -639,7 +889,8 @@ async function walk(browser, C, key) {
   const key = 'c2t.v1.' + C.projects[0].id;
   const P0 = C.projects[0], b0 = '#/p/' + enc(P0.id);
 
-  let n = await sweep(browser, C, key, SIZES, { shots: [[b0 + '/map', 'map'], [b0 + '/lesson/' + enc((P0.lessons[0] || {}).id), 'lesson']] });
+  const askedL = (P0.lessons || []).filter(l => l.asked).map(l => [b0 + '/lesson/' + enc(l.id), 'lesson-' + l.id]);
+  let n = await sweep(browser, C, key, SIZES, { shots: [[b0 + '/map', 'map'], [b0 + '/lesson/' + enc((P0.lessons[0] || {}).id), 'lesson']].concat(askedL) });
 
   // one project: the start address is that project's page
   if (C.projects.length > 1) {

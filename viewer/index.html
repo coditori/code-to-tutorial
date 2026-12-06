@@ -129,6 +129,23 @@ main{max-width:760px;margin:0 auto;padding:16px var(--edge) 0;outline:none}
 .part:disabled{cursor:default}
 .part .ln{display:block;font-weight:400;color:var(--muted);font-size:.8125rem;line-height:1.35;margin-top:3px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .part .seen{display:block;font-size:.75rem;font-weight:600;color:var(--good);margin-top:3px}
+.part .wantm{display:block;font-size:.75rem;font-weight:600;color:var(--accent);margin-top:3px}
+.node.want::after{content:"★";position:absolute;top:1px;right:5px;color:var(--accent);font-size:.75rem;line-height:1.2}
+.wantbtn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.graph{position:relative;margin:12px 0 0}
+.graph svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.graph .e{fill:none;stroke:var(--muted);stroke-width:1.5;opacity:.6;marker-end:url(#gah)}
+.graph .gah{fill:var(--muted)}
+.graph .gah-hot{fill:var(--accent)}
+.graph .e.stub{stroke-dasharray:3 3}
+.graph.sel .e{opacity:.12}
+.graph.sel .e.hot{stroke:var(--accent);stroke-width:2.25;opacity:1;marker-end:url(#gah-hot)}
+.node{position:absolute;display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600;font-size:.8125rem;line-height:1.25;text-align:center;cursor:pointer;overflow-wrap:anywhere;hyphens:auto}
+.node.n1{border-color:var(--muted)}
+.node.n2{border:2px solid var(--text);font-weight:700}
+.graph.sel .node{opacity:.4}
+.graph.sel .node.hot{opacity:1}
+.graph.sel .node.on{opacity:1;border-color:var(--accent);background:var(--accent-soft)}
 .flow{list-style:none;margin:0;padding:0;counter-reset:f}
 .flow li{counter-increment:f;display:flex;gap:10px;align-items:flex-start;padding:6px 0;position:relative}
 .flow li::before{content:counter(f);flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:.8125rem;font-weight:700}
@@ -179,6 +196,8 @@ label.check input{width:20px;height:20px;accent-color:var(--accent)}
 .askres{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .askres h3{margin-top:4px}
 .askres pre{margin:8px 0 10px}
+.askres .cmdalt{margin:-4px 0 10px}
+.askres .lacks{margin:12px 0 0}
 .paths{list-style:none;margin:0 0 4px;padding:0}
 .paths li{display:flex;align-items:center;gap:8px;padding:2px 0}
 .paths code{flex:1;min-width:0}
@@ -250,7 +269,9 @@ P.forEach(function(p){
  p.groups=arr(p.groups);p.parts=arr(p.parts).filter(function(x){return x&&x.id});p.terms=obj(p.terms);p.steps=arr(p.steps);
  p.lessons=arr(p.lessons).filter(function(l){return l&&l.id});p.weeks=arr(p.weeks).filter(function(w){return w&&w.id});
  p.test=arr(p.test).filter(okQ);p.checked=obj(p.checked);p.report=p.report&&typeof p.report==='object'?p.report:null;
- p.lessons.forEach(function(l){l.title=l.title||l.id;l.sections=arr(l.sections).filter(Boolean);l.quiz=arr(l.quiz).filter(okQ);l.parts=arr(l.parts);l.terms=obj(l.terms);l.minutes=obj(l.minutes);l.open_questions=arr(l.open_questions)});
+ p.lessons.forEach(function(l){l.title=l.title||l.id;l.sections=arr(l.sections).filter(Boolean);l.quiz=arr(l.quiz).filter(okQ);l.parts=arr(l.parts);l.terms=obj(l.terms);l.minutes=obj(l.minutes);l.open_questions=arr(l.open_questions);
+  // a lesson on request: what was asked; a lesson checked at another commit than the course
+  l.asked=l.asked&&typeof l.asked==='object'&&!Array.isArray(l.asked)?l.asked:null;if(l.asked)l.asked.parts=arr(l.asked.parts);l.commit=typeof l.commit==='string'?l.commit:''});
  p.weeks.forEach(function(w){w.title=w.title||w.id;w.items=arr(w.items).filter(Boolean);w.quiz=arr(w.quiz).filter(okQ);w.updates=obj(w.updates)});
  var gids={};p.groups.forEach(function(g){gids[g.id]=1});
  var orphans=p.parts.filter(function(x){return!gids[x.group]});
@@ -258,16 +279,17 @@ P.forEach(function(p){
  p.parts.forEach(function(x){x.name=x.name||x.id;x.line=x.line||'';x.needs=arr(x.needs);x.paths=arr(x.paths);
   if(!Array.isArray(x.lessons))x.lessons=p.lessons.filter(function(l){return l.parts.indexOf(x.id)>=0}).map(function(l){return l.id})});
  var sids={};p.steps.forEach(function(s){sids[String(s.id)]=1});
- p.lessons.forEach(function(l){if(!sids[String(l.step)]){sids[String(l.step)]=1;p.steps.push({id:l.step,name:l.step==null?'Other lessons':'Step '+l.step})}});
+ p.lessons.forEach(function(l){if(!sids[String(l.step)]){sids[String(l.step)]=1;p.steps.push(l.asked?{id:l.step,name:'Asked for',asked:true}:{id:l.step,name:l.step==null?'Other lessons':'Step '+l.step})}});
 });
 
 /* ---------- state, kept in this browser per course ---------- */
 var KEY='c2t.v1.'+P[0].id;
-function fresh(){return{user:null,depth:2,askDepth:2,askQuiz:true,quizzes:true,games:true,theme:'auto',cur:P[0].id,p:{},days:[],best:0,fb:[]}}
+function fresh(){return{user:null,depth:2,askDepth:2,askQuiz:true,quizzes:true,games:true,theme:'auto',mapAll:false,cur:P[0].id,p:{},days:[],best:0,fb:[]}}
 function load(){try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object'){var f=fresh();for(var k in f)if(!(k in o))o[k]=f[k];return o}}catch(e){}return fresh()}
 var st=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
-function ps(pid){var s=st.p[pid]||(st.p[pid]={});['done','quiz','weeks','seen','deep'].forEach(function(k){if(!s[k]||typeof s[k]!=='object')s[k]={}});if(!('test' in s))s.test=null;return s}
+function ps(pid){var s=st.p[pid]||(st.p[pid]={});['done','quiz','weeks','seen','deep'].forEach(function(k){if(!s[k]||typeof s[k]!=='object')s[k]={}});if(!('test' in s))s.test=null;if(!Array.isArray(s.want))s.want=[];return s}
+function wants(p){var s=ps(p.id);return s.want.map(function(i){return part(p,i)}).filter(Boolean)}
 function proj(id){return P.filter(function(p){return p.id===id})[0]}
 function cur(){return proj(st.cur)||P[0]}
 function lesson(p,id){return p.lessons.filter(function(l){return l.id===id})[0]}
@@ -295,7 +317,15 @@ function range(w){var a=ymd(w.from),b=ymd(w.to);if(!a||!b)return esc([w.from,w.t
  if(a.m!==b.m)return a.d+' '+MONTHS[a.m]+' to '+b.d+' '+MONTHS[b.m]+' '+b.y;
  return a.d+' to '+b.d+' '+MONTHS[b.m]+' '+b.y}
 function recent(w){var b=ymd(w.to);if(!b)return false;var end=new Date(b.y,b.m,b.d),now=new Date();return(now-end)/864e5<=8}
-function mins(l,d){var m=l.minutes[d]||l.minutes[String(d)];return m?plural(+m,'minute','minutes'):''}
+// reading time at a depth; a lesson that stops before it reads as deep as it goes
+function mins(l,d){for(var k=+d;k>=1;k--){var m=l.minutes[k];if(m)return plural(+m,'minute','minutes')}return''}
+// the levels a lesson has: reach is the depth it can be read at whole (levels 1 to reach all there), top its deepest section
+function reach(l){var h={},k=0;l.sections.forEach(function(x){h[+x.level||1]=1});while(h[k+1])k++;return k}
+function topLevel(l){return l.sections.reduce(function(m,x){return Math.max(m,+x.level||1)},0)}
+function quizAt(l,d){return l.quiz.some(function(q){return(+q.level||1)<=d})}
+function andList(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+function askedLine(p,l){var a=l.asked;if(!a)return'';var q=String(a.question||'').replace(/\s+/g,' ').trim(),on=a.on?' on '+fdate(a.on):'',names=andList(a.parts.map(function(i){return partName(p,i)}));
+ return'<p class="note asked">'+(q?'Asked: “'+esc(q)+'”'+(on?on+'.':''):names?'Asked for: '+esc(names)+(on?','+on:'')+'.':'Asked for'+(on?on:'')+'.')+'</p>'}
 var toastT;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){toastEl.classList.remove('show')},2600)}
 function openSheet(title,html){sheetB.innerHTML='<div class="sheet-h"><h2 id="sheet-t">'+esc(title)+'</h2><button type="button" class="x" data-a="close" aria-label="Close">×</button></div>'+html;if(!sheet.open)sheet.showModal();sheetB.parentNode.scrollTop=0}
@@ -326,7 +356,7 @@ function isNew(p,l,x){var w=newest(p);return!!w&&(x.week===w.id||arr(w.updates[l
 function nextLesson(p,after){var s=ps(p.id),L=p.lessons,i=-1;L.forEach(function(l,j){if(l.id===after)i=j});
  for(var k=1;k<=L.length;k++){var l=L[(i+k+L.length)%L.length];if(l&&l.id!==after&&!s.done[l.id])return l}return null}
 function byDepth(qs){return qs.filter(function(q){return(+q.level||1)<=st.depth})}
-function firstStep(p){var z=p.steps.filter(function(s){return s.id===0})[0];return z||p.steps[0]}
+function firstStep(p){var S=p.steps.filter(function(s){return!s.asked}),z=S.filter(function(s){return s.id===0})[0];return z||S[0]}
 function stepLessons(p,s){return p.lessons.filter(function(l){return l.step===s.id})}
 
 /* ---------- badges, computed from the course ---------- */
@@ -356,7 +386,7 @@ function mapPic(p,o){o=o||{};var s=ps(p.id);
  return p.groups.map(function(g){var ps_=p.parts.filter(function(x){return x.group===g.id});if(!ps_.length)return'';
   return'<div class="grp"><p class="grp-n">'+esc(g.name||g.id)+'</p><div class="parts'+(o.lines?' lines':'')+'">'+ps_.map(function(x){var c='part';
    if(o.lit)c+=o.lit.indexOf(x.id)>=0?' hot':' dim';if(o.cls&&o.cls[x.id])c+=' '+o.cls[x.id];
-   return'<button type="button" class="'+c+'" data-a="'+(o.action||'part')+'" data-id="'+esc(x.id)+'"'+(o.disabled?' disabled':'')+'>'+esc(x.name)+(o.lines&&x.line?'<span class="ln">'+esc(x.line)+'</span>':'')+(o.lines&&s.seen[x.id]?'<span class="seen">Opened</span>':'')+'</button>'}).join('')+'</div></div>'}).join('')}
+   return'<button type="button" class="'+c+'" data-a="'+(o.action||'part')+'" data-id="'+esc(x.id)+'"'+(o.disabled?' disabled':'')+'>'+esc(x.name)+(o.lines&&x.line?'<span class="ln">'+esc(x.line)+'</span>':'')+(o.lines&&s.seen[x.id]?'<span class="seen">Opened</span>':'')+(o.lines&&s.want.indexOf(x.id)>=0?'<span class="wantm">★ Want to learn</span>':'')+'</button>'}).join('')+'</div></div>'}).join('')}
 function picture(p,pic){if(!pic||typeof pic!=='object')return'';var b='';
  if(pic.kind==='map')b=mapPic(p,{lit:arr(pic.parts)});
  else if(pic.kind==='flow')b='<ol class="flow">'+arr(pic.steps).map(function(x){return'<li><span>'+fmt(x.text)+'<span class="who">'+esc(partName(p,x.part))+'</span></span></li>'}).join('')+'</ol>';
@@ -387,9 +417,11 @@ function weekCard(p){var w=newest(p);if(!w)return'';var d=weekDone(p,w.id);
 function earlierWeeks(p){if(p.weeks.length<2)return'';
  return'<div class="card"><h2>Earlier weeks</h2><ul class="list">'+p.weeks.slice(1).map(function(w){var d=weekDone(p,w.id);return'<li><a class="item" href="'+weekHref(p,w.id)+'"><span class="dot'+(d?' done':'')+'" aria-hidden="true">'+(d?'✓':'')+'</span><span class="grow"><span class="t">'+esc(w.title)+'</span><br><span class="small muted">'+range(w)+(d?', read':'')+'</span></span>'+CHEV+'</a></li>'}).join('')+'</ul></div>'}
 
-var askDraft={},askLast={};
+var askDraft={},askLast={},askOn={},toAsk=false;
+function wantChips(p){var w=wants(p);return w.length?'<div class="from" id="askwant" style="margin:0 0 10px"><span>From the map</span>'+w.map(function(x){return'<button type="button" class="chip plain" data-a="unwant" data-id="'+esc(x.id)+'" aria-label="Take '+esc(x.name)+' off the list">'+esc(x.name)+' ×</button>'}).join('')+'</div>':''}
+function wantCard(p){var w=wants(p);return w.length?'<div class="card"><h2>Want to learn</h2><p class="muted small">Parts you marked with the star. They wait for you under Ask for a lesson.</p><div class="from" style="margin:0 0 12px">'+w.map(function(x){return'<button type="button" class="chip plain" data-a="part" data-id="'+esc(x.id)+'">'+esc(x.name)+'</button>'}).join('')+'</div><button type="button" class="btn primary block" data-a="toask">Ask for a lesson</button></div>':''}
 function askCard(p){var q=askDraft[p.id]||'';
- var h='<div class="card"><h2><label for="askq">Ask for a lesson</label></h2><p class="muted small">Ask as you would ask your agent. You get the lessons here that may answer it, and the command to have a new one written.</p><input type="text" id="askq" value="'+esc(q)+'" placeholder="What do you want to know?" autocomplete="off" enterkeyhint="search"><div class="row wrap" style="margin:10px 0"><span class="small muted">How deep</span>'+seg('askDepth',DEPTHS,st.askDepth,'How deep')+'<label class="check"><input type="checkbox" id="askquiz" data-a="askquiz"'+(st.askQuiz?' checked':'')+'> With a quiz</label></div><button type="button" class="btn primary block" data-a="ask">Find or make</button><div id="askres">'+(askLast[p.id]?askResults(p,askLast[p.id]):'')+'</div></div>';
+ var h='<div class="card anchor" id="askcard"><h2><label for="askq">Ask for a lesson</label></h2><p class="muted small">Ask as you would ask your agent, or mark parts on the map with the star. You get the lessons here that may answer it, and the command to have a new one written.</p>'+wantChips(p)+'<input type="text" id="askq" value="'+esc(q)+'" placeholder="What do you want to know?" autocomplete="off" enterkeyhint="search"><div class="row wrap" style="margin:10px 0"><span class="small muted">How deep</span>'+seg('askDepth',DEPTHS,st.askDepth,'How deep')+'<label class="check"><input type="checkbox" id="askquiz" data-a="askquiz"'+(st.askQuiz?' checked':'')+'> With a quiz</label></div><button type="button" class="btn primary block" data-a="ask">Find or make</button><div id="askres">'+(askOn[p.id]?askResults(p,askLast[p.id]||''):'')+'</div></div>';
  return h}
 
 function vProject(p){var s=ps(p.id),next=p.lessons.filter(function(l){return!s.done[l.id]})[0],ck=p.checked;
@@ -414,7 +446,7 @@ function lessonRow(p,l,n){var s=ps(p.id),d=s.done[l.id],q=s.quiz[l.id],m=mins(l,
 function vLibrary(p){var n=0;
  var h='<a class="crumb" href="'+home(p)+'">‹ '+esc(p.name)+'</a><h1>Lessons</h1><p class="muted">'+doneCount(p)+' of '+plural(p.lessons.length,'lesson','lessons')+' done.</p><div class="row wrap" style="margin:8px 0 14px"><span class="small muted">How deep</span>'+seg('depth',DEPTHS,st.depth,'How deep')+'</div>';
  p.steps.forEach(function(sp){var ls=stepLessons(p,sp);if(!ls.length)return;var s=ps(p.id),dn=ls.filter(function(l){return s.done[l.id]}).length;
-  h+='<div class="card">'+(sp.id!=null?'<p class="grp-n">Step '+esc(sp.id)+'</p>':'')+'<div class="step-h"><h2>'+esc(sp.name)+'</h2><p class="small muted">'+dn+' of '+ls.length+' done</p></div><ul class="list" style="margin-top:4px">'+ls.map(function(l){n++;return lessonRow(p,l,n)}).join('')+'</ul></div>'});
+  h+='<div class="card">'+(sp.id!=null&&!sp.asked?'<p class="grp-n">Step '+esc(sp.id)+'</p>':'')+'<div class="step-h"><h2>'+esc(sp.name)+'</h2><p class="small muted">'+dn+' of '+ls.length+' done</p></div><ul class="list" style="margin-top:4px">'+ls.map(function(l){n++;return lessonRow(p,l,n)}).join('')+'</ul></div>'});
  if(!p.lessons.length)h+='<div class="card"><p class="muted">No lessons yet. Ask for one on the project’s page.</p></div>';
  if(p.weeks.length)h+='<div class="card"><h2>What changed</h2><ul class="list">'+p.weeks.map(function(w){var d=weekDone(p,w.id);return'<li><a class="item" href="'+weekHref(p,w.id)+'"><span class="dot'+(d?' done':'')+'" aria-hidden="true">'+(d?'✓':'')+'</span><span class="grow"><span class="t">'+esc(w.title)+'</span><br><span class="small muted">'+range(w)+'</span></span>'+CHEV+'</a></li>'}).join('')+'</ul></div>';
  return h}
@@ -429,8 +461,10 @@ function secTags(p,l,x){var t=[];
 function vLesson(p,id,focus){var l=lesson(p,id);if(!l)return vMissing();var s=ps(p.id),d=st.depth;
  var secs=l.sections.filter(function(x){return(+x.level||1)<=d}),more=l.sections.some(function(x){return(+x.level||1)>d});
  var qs=byDepth(l.quiz),noq=!st.quizzes||!qs.length,fx=focus&&l.sections.filter(function(x){return x.id===focus})[0];
- var h='<a class="crumb" href="'+hp(p,'lessons')+'">‹ Lessons</a><h1>'+esc(l.title)+'</h1><div class="row wrap" style="margin:6px 0 4px">'+(mins(l,d)?'<span class="tag plain">'+mins(l,d)+'</span>':'')+(isUpdated(p,l)?'<span class="tag warn">Updated</span>':'')+(s.done[id]?'<span class="tag good">Done</span>':'')+'</div>';
+ var top=topLevel(l);
+ var h='<a class="crumb" href="'+hp(p,'lessons')+'">‹ Lessons</a><h1>'+esc(l.title)+'</h1>'+askedLine(p,l)+(l.commit&&l.commit!==p.checked.commit?'<p class="note">This lesson was checked against the repo at commit '+esc(l.commit)+'.</p>':'')+'<div class="row wrap" style="margin:6px 0 4px">'+(mins(l,d)?'<span class="tag plain">'+mins(l,d)+'</span>':'')+(isUpdated(p,l)?'<span class="tag warn">Updated</span>':'')+(s.done[id]?'<span class="tag good">Done</span>':'')+'</div>';
  h+='<div class="row wrap" style="margin:10px 0"><span class="small muted">How deep</span>'+seg('depth',DEPTHS,d,'How deep')+'</div>';
+ if(top&&top<d)h+='<p class="note" style="margin:-4px 0 10px">This lesson goes no deeper than '+DEPTHS[top-1][1]+'.</p>';
  if(fx&&(+fx.level||1)>d)h+='<p class="note">The section you followed is at depth '+DEPTHS[(+fx.level||1)-1][1]+'. <button type="button" class="btn quiet" data-a="set" data-k="depth" data-v="'+(+fx.level||1)+'">Show it</button></p>';
  h+='<div class="card">'+(l.promise?'<div class="promise"><b>After this lesson</b>'+esc(l.promise)+'</div>':'')+picture(p,l.picture);
  secs.forEach(function(x){var c='sec'+(x.kind==='unknown'?' unknown':'')+(fx&&fx===x?' focus':'');
@@ -469,7 +503,9 @@ function startRun(p,kind,id){var qs,title,back;
   shuf:qs.map(function(q){if(q.type!=='order')return null;var s=shuffle(q.items.map(function(_,i){return i}));if(s.every(function(v,j){return v===j}))s.reverse();return s})};
  return true}
 function isRight(q){if(q.type==='order')return run.seq.length===q.items.length&&run.seq.every(function(v,i){return v===i});return run.pick===q.answer}
-function commitRun(p){if(run.saved)return;run.saved=true;var right=run.res.filter(Boolean).length,total=run.qs.length,s=ps(p.id),kind=run.kind,id=run.id,deep=st.depth===3;
+// a lesson read at Deep counts as gone deep only when it has a Deep part
+function wentDeep(p,id){var l=lesson(p,id);return st.depth===3&&!!l&&topLevel(l)>=3}
+function commitRun(p){if(run.saved)return;run.saved=true;var right=run.res.filter(Boolean).length,total=run.qs.length,s=ps(p.id),kind=run.kind,id=run.id,deep=kind==='lesson'&&wentDeep(p,id);
  withBadges(function(){touchDay();
   if(kind==='lesson'){s.done[id]=true;s.quiz[id]={right:right,total:total};if(deep)s.deep[id]=true}
   else if(kind==='week'){s.weeks[id]={done:true,right:right,total:total}}
@@ -483,8 +519,11 @@ function answers(p,q,pick){var mine=null,right=null;
  else if(q.type==='part'){mine=pick!=null?partName(p,pick):null;right=partName(p,q.answer)}
  if(right==null)return'<br>';
  return'<p class="small answers">'+(mine!=null?'<span class="muted">Your answer:</span> <span class="mine">'+fmt(mine)+'</span><br>':'')+'<span class="muted">Right answer:</span> <span class="right">'+fmt(right)+'</span></p>'}
+// the quiz address of a lesson that has no questions: say so and lead back, never an empty quiz
+function vNoQuiz(p,kind,id){var l=kind==='lesson'?lesson(p,id):null;if(!l)return vMissing();
+ return'<a class="crumb" href="'+lessonHref(p,id)+'">‹ '+esc(l.title)+'</a><h1>No quiz</h1><p class="muted">'+(l.quiz.length?'This lesson has no questions at depth '+(DEPTHS[st.depth-1]||DEPTHS[1])[1]+'.':'This lesson has no quiz. Mark it as done on its page once you have read it.')+'</p><a class="btn primary" href="'+lessonHref(p,id)+'">Back to the lesson</a>'}
 function vQuiz(p,kind,id){
- if(!run||run.key!==location.hash||(run.saved&&arrived)){if(!startRun(p,kind,id))return vMissing()}
+ if(!run||run.key!==location.hash||(run.saved&&arrived)){if(!startRun(p,kind,id))return vNoQuiz(p,kind,id)}
  var n=run.qs.length;
  if(run.i>=n){commitRun(p);var right=run.res.filter(Boolean).length,wrong=run.qs.filter(function(q,i){return!run.res[i]});
   var h='<h1>'+(right===n?'All right':right+' of '+n+' right')+'</h1><p class="muted">'+esc(run.title)+'</p>';
@@ -508,7 +547,93 @@ function vQuiz(p,kind,id){
 
 function vMap(p){var s=ps(p.id),seen=p.parts.filter(function(x){return s.seen[x.id]}).length;
  if(!p.parts.length)return'<a class="crumb" href="'+home(p)+'">‹ '+esc(p.name)+'</a><h1>The map</h1><p class="muted">This course has no map yet.</p>';
- return'<a class="crumb" href="'+home(p)+'">‹ '+esc(p.name)+'</a><h1>The map</h1><p class="muted">Every part of '+esc(p.name)+'. Tap one to see what it does, what it needs and which lessons cover it.</p><div class="card">'+mapPic(p,{lines:true})+'</div><p class="note" id="seen-note">'+seen+' of '+p.parts.length+' parts opened</p>'}
+ var pick=mainParts(p).length<p.parts.length,all=!pick||!!st.mapAll;
+ return'<a class="crumb" href="'+home(p)+'">‹ '+esc(p.name)+'</a><h1>The map</h1><p class="muted">The parts of '+esc(p.name)+' and what each one needs. An arrow runs from a part to a part it needs, so a part many others need has many arrows coming in. Tap a part to light up its arrows.</p>'
+  +'<div class="card">'+(pick?seg('mapAll',[[false,'Main parts'],[true,'All parts']],all,'Parts shown'):'')+'<div class="graph" id="graph" data-all="'+(all?1:0)+'"></div>'+(pick&&!all?'<p class="small muted" style="margin:12px 0 0">These are the parts with the most arrows. A short dashed arrow leads to a part that only All parts shows.</p>':'')+'</div>'
+  +'<div id="wantbox">'+wantCard(p)+'</div><div class="card"><h2>Every part, by group</h2>'+mapPic(p,{lines:true})+'</div><p class="note" id="seen-note">'+seen+' of '+p.parts.length+' parts opened</p>'}
+
+/* ---------- the map as a graph ---------- */
+var gsel=null,gT=null;
+// how many arrows touch each part
+function links(p){var n={};p.parts.forEach(function(x){n[x.id]=0});p.parts.forEach(function(x){x.needs.forEach(function(b,k,a){if(b in n&&b!==x.id&&a.indexOf(b)===k){n[x.id]++;n[b]++}})});return n}
+// the main parts: the half of the map with the most arrows
+function mainParts(p){var n=links(p),ids=p.parts.map(function(x){return x.id});if(ids.length<=8)return ids;
+ var by=ids.filter(function(i){return n[i]>0}).sort(function(a,b){return n[b]-n[a]}),keep=Math.max(5,Math.ceil(ids.length/2));if(by.length<=keep)return by;
+ var cut=n[by[keep-1]],out=by.filter(function(i){return n[i]>=cut});if(out.length>keep+3)out=by.filter(function(i){return n[i]>cut});
+ return out.length>=3?out:by.slice(0,keep)}
+function markGraph(id){var box=document.getElementById('graph');if(!box)return;var near={},on=false;
+ Array.prototype.forEach.call(box.querySelectorAll('.e'),function(e){var hot=!!id&&(e.dataset.a===id||e.dataset.b===id);e.classList.toggle('hot',hot);if(hot){near[e.dataset.a]=1;near[e.dataset.b]=1}});
+ Array.prototype.forEach.call(box.querySelectorAll('.node'),function(b){var me=b.dataset.id===id;if(me)on=true;b.classList.toggle('on',me);b.classList.toggle('hot',!!near[b.dataset.id])});
+ box.classList.toggle('sel',on)}
+function drawGraph(){var box=document.getElementById('graph'),p=cur();if(!box||!p)return;var W=box.clientWidth;if(!W)return;
+ var n=links(p),keep=box.dataset.all==='1'?null:mainParts(p),top=0;for(var q in n)top=Math.max(top,n[q]);
+ var ids=p.parts.map(function(x){return x.id}).filter(function(i){return!keep||keep.indexOf(i)>=0}),has={},needs={};
+ ids.forEach(function(i){has[i]=1});
+ ids.forEach(function(i){needs[i]=part(p,i).needs.filter(function(b,k,a){return has[b]&&b!==i&&a.indexOf(b)===k})});
+ // a need that leads back to a part on the way to it closes a circle: it is left out of the rows and drawn upward
+ var state={},back={},lvl={},used={};
+ function walk(i){state[i]=1;needs[i].forEach(function(b){if(state[b]===1)back[i+'>'+b]=1;else if(!state[b])walk(b)});state[i]=2}
+ ids.forEach(function(i){if(!state[i])walk(i)});
+ function level(i){if(lvl[i]!=null)return lvl[i];var m=0;needs[i].forEach(function(b){if(!back[i+'>'+b])m=Math.max(m,level(b)+1)});return lvl[i]=m}
+ ids.forEach(level);ids.forEach(function(i){needs[i].forEach(function(b){used[i]=used[b]=1})});
+ // rows from the top: a part stands above every part it needs; parts without an arrow stand last
+ var minW=76,cap=Math.max(2,Math.floor((W+8)/(minW+8))),rows=[],maxL=0;ids.forEach(function(i){if(used[i])maxL=Math.max(maxL,lvl[i])});
+ function addRows(r){var per=Math.ceil(r.length/Math.ceil(r.length/cap));while(r.length>per)rows.push(r.splice(0,per));if(r.length)rows.push(r)}
+ for(var L=maxL;L>=0;L--)addRows(ids.filter(function(i){return used[i]&&lvl[i]===L}));
+ addRows(ids.filter(function(i){return!used[i]}));
+ var it={};rows.forEach(function(r,ri){r.forEach(function(i){it[i]={id:i,real:true,row:ri,up:[],dn:[]}})});
+ // an arrow that passes a row gets a place in that row, so it runs between the parts and not behind them
+ var edges=[],dn=0;
+ ids.forEach(function(a){needs[a].forEach(function(b){var hi=it[a].row<it[b].row?a:b,lo=hi===a?b:a,chain=[hi];
+  for(var r=it[hi].row+1;r<it[lo].row;r++){var d='~'+(dn++);it[d]={id:d,real:false,row:r,up:[],dn:[]};rows[r].push(d);chain.push(d)}
+  chain.push(lo);for(var k=0;k<chain.length-1;k++){it[chain[k]].dn.push(chain[k+1]);it[chain[k+1]].up.push(chain[k])}
+  edges.push({a:a,b:b,chain:chain,flip:hi!==a})})});
+ // in the main view an arrow to or from a part that is left out is a short dashed one, so no arrow of a part is missing
+ var stubs=[];if(keep)ids.forEach(function(i){part(p,i).needs.forEach(function(b,k,a){if(!has[b]&&b!==i&&part(p,b)&&a.indexOf(b)===k)stubs.push({a:i,b:b,at:i,out:true})});
+  p.parts.forEach(function(y){if(!has[y.id]&&y.needs.indexOf(i)>=0)stubs.push({a:y.id,b:i,at:i,out:false})})});
+ // the order in a row: each part near the middle of what it is tied to, row by row, a few times
+ function place(){rows.forEach(function(r){r.forEach(function(i,k){it[i].k=r.length>1?k/(r.length-1):.5})})}
+ function order(ri,key){place();var r=rows[ri];r.forEach(function(i){var a=it[i][key];it[i].bc=a.length?a.reduce(function(s,j){return s+it[j].k},0)/a.length:it[i].k});
+  r.sort(function(x,y){return it[x].bc-it[y].bc||it[x].k-it[y].k})}
+ for(var t=0;t<6;t++){for(var r1=1;r1<rows.length;r1++)order(r1,'up');for(var r2=rows.length-2;r2>=0;r2--)order(r2,'dn')}
+ // widths and places
+ var nodeW=170;rows.forEach(function(r){var real=r.filter(function(i){return it[i].real}).length;if(real)nodeW=Math.min(nodeW,Math.floor((W-6*(r.length-1))/real))});nodeW=Math.max(minW,Math.min(nodeW,W));
+ var gap=[];rows.forEach(function(r,ri){var real=r.filter(function(i){return it[i].real}).length,free=W-real*nodeW,g=r.length>1?Math.max(0,Math.min(22,free/(r.length-1))):0;gap[ri]=g;
+  var x=(W-real*nodeW-g*(r.length-1))/2;r.forEach(function(i){var w=it[i].real?nodeW:0;it[i].w=w;it[i].x=x+w/2;x+=w+g})});
+ function settle(ri){var r=rows[ri],m=r.length,g=Math.min(gap[ri],10),want=[],f=[],b=[],k;
+  function sep(k){return(it[r[k]].w+it[r[k+1]].w)/2+g}
+  for(k=0;k<m;k++){var nb=it[r[k]].up.concat(it[r[k]].dn);want[k]=nb.length?nb.reduce(function(s,j){return s+it[j].x},0)/nb.length:it[r[k]].x}
+  for(k=0;k<m;k++)f[k]=k?Math.max(want[k],f[k-1]+sep(k-1)):want[k];
+  for(k=m-1;k>=0;k--)b[k]=k<m-1?Math.min(want[k],b[k+1]-sep(k)):want[k];
+  var x=f.map(function(v,k){return(v+b[k])/2});
+  for(k=m-1;k>=0;k--)x[k]=Math.min(x[k],k<m-1?x[k+1]-sep(k):W-it[r[k]].w/2);
+  for(k=0;k<m;k++)x[k]=Math.max(x[k],k?x[k-1]+sep(k-1):it[r[0]].w/2);
+  r.forEach(function(i,k){it[i].x=x[k]})}
+ for(t=0;t<8;t++){for(r1=0;r1<rows.length;r1++)settle(r1);for(r2=rows.length-1;r2>=0;r2--)settle(r2)}
+ // the parts, measured, then the rows' heights
+ var h='';rows.forEach(function(r){r.forEach(function(i){if(!it[i].real)return;var x=part(p,i),nd=x.needs.map(function(j){return part(p,j)}).filter(Boolean),by=p.parts.filter(function(y){return y.needs.indexOf(i)>=0});
+  function names(a){return a.map(function(y){return y.name}).join(', ')}
+  h+='<button type="button" class="node'+(ps(p.id).want.indexOf(i)>=0?' want':'')+' n'+(top&&n[i]>=.75*top?2:top&&n[i]>=.4*top?1:0)+'" data-a="part" data-id="'+esc(i)+'" style="width:'+nodeW+'px;left:'+Math.round(it[i].x-nodeW/2)+'px;top:0" aria-label="'+esc(x.name+(nd.length?'. Needs: '+names(nd):'')+(by.length?'. Needed by: '+names(by):''))+'">'+esc(x.name)+'</button>'})});
+ box.innerHTML='<svg aria-hidden="true" focusable="false"></svg>'+h;
+ var el={};Array.prototype.forEach.call(box.querySelectorAll('.node'),function(b){el[b.dataset.id]=b;it[b.dataset.id].h=b.offsetHeight});
+ var pad=stubs.length?20:0,y=pad,vg=W<420?44:56,rt=[],rb=[];rows.forEach(function(r,ri){var hh=0;r.forEach(function(i){if(it[i].real)hh=Math.max(hh,it[i].h)});rt[ri]=y;rb[ri]=y+hh;
+  r.forEach(function(i){if(it[i].real){it[i].t=y+(hh-it[i].h)/2;it[i].b=it[i].t+it[i].h;el[i].style.top=Math.round(it[i].t)+'px'}});y+=hh+vg});
+ box.style.height=Math.round(y-vg+pad)+'px';
+ // where each arrow leaves and arrives: spread along the part's side, in the order of where it goes
+ ids.forEach(function(i){[['dn',0,1],['up',1,0]].forEach(function(side){var mine=edges.filter(function(e){return e.chain[side[1]?e.chain.length-1:0]===i});
+  mine.sort(function(e1,e2){function o(e){return it[e.chain[side[1]?e.chain.length-2:1]].x}return o(e1)-o(e2)});
+  var short=stubs.filter(function(e){return e.at===i&&e.out===!side[1]}),m=mine.length+short.length;
+  mine.concat(short).forEach(function(e,k){e[e.at?'x':side[1]?'x2':'x1']=it[i].x-nodeW/2+10+(nodeW-20)*(k+.5)/m})})});
+ var d='<defs><marker id="gah" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="gah" d="M0 0L8 4L0 8z"/></marker><marker id="gah-hot" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="gah-hot" d="M0 0L8 4L0 8z"/></marker></defs>';
+ edges.forEach(function(e){var c=e.chain,pts=[[e.x1,it[c[0]].b]];
+  for(var k=1;k<c.length-1;k++){var m=it[c[k]];pts.push([m.x,rt[m.row]],[m.x,rb[m.row]])}
+  pts.push([e.x2,it[c[c.length-1]].t]);if(e.flip)pts.reverse();
+  var s='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
+  for(k=1;k<pts.length;k++){var a=pts[k-1],b=pts[k],ym=((a[1]+b[1])/2).toFixed(1);s+=a[0]===b[0]?'L'+b[0].toFixed(1)+' '+b[1].toFixed(1):'C'+a[0].toFixed(1)+' '+ym+' '+b[0].toFixed(1)+' '+ym+' '+b[0].toFixed(1)+' '+b[1].toFixed(1)}
+  d+='<path class="e" data-a="'+esc(e.a)+'" data-b="'+esc(e.b)+'" d="'+s+'"/>'});
+ stubs.forEach(function(e){var m=it[e.at],x=e.x.toFixed(1);d+='<path class="e stub" data-a="'+esc(e.a)+'" data-b="'+esc(e.b)+'" d="M'+x+' '+(e.out?m.b:m.t-18).toFixed(1)+'L'+x+' '+(e.out?m.b+18:m.t).toFixed(1)+'"/>'});
+ box.querySelector('svg').innerHTML=d;
+ box.dataset.w=W;markGraph(gsel)}
 
 function vReport(p){var r=p.report||{},ck=p.checked;
  function n(k){return typeof r[k]==='number'?r[k]:null}
@@ -568,22 +693,47 @@ function vMissing(){return'<h1>Not here</h1><p class="muted">This page is not in
 /* ---------- ask for a lesson ---------- */
 var STOP=' a an the and or of to in on at for is are was were be been being do does did how why what when where who whom which it its this that these those with from by as can could i we you my our your me us get gets got not no so if about there they them then than has have had will would should shall may might into after before more most any some all one also just only very there here out up down over under again '.replace(/ +/g,' ');
 function stem(w){if(w.length>5&&/ing$/.test(w))return w.slice(0,-3);if(w.length>4&&/ed$/.test(w))return w.slice(0,-2);if(w.length>4&&/es$/.test(w))return w.slice(0,-2);if(w.length>3&&/s$/.test(w)&&!/ss$/.test(w))return w.slice(0,-1);return w}
-function toks(s){return String(s||'').toLowerCase().replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,' $1 $2 ').split(/[^a-z0-9]+/).filter(function(w){return w.length>1&&STOP.indexOf(' '+w+' ')<0}).map(stem)}
+function toks(s){return String(s||'').toLowerCase().replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,' $1 $2 ').split(/[^\p{L}\p{N}]+/u).filter(function(w){return w.length>1&&STOP.indexOf(' '+w+' ')<0}).map(stem)}
 function has(set,q){for(var i=0;i<set.length;i++){var t=set[i];if(t===q)return true;if(q.length>=4&&t.length>=4&&(t.indexOf(q)===0||q.indexOf(t)===0))return true}return false}
 var docCache={};
 function docs(p){if(docCache[p.id])return docCache[p.id];var out=[];
  p.lessons.forEach(function(l){var used={};l.sections.forEach(function(x){String(x.text||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,function(m,a,b){used[b||a]=1;return m})});Object.keys(l.terms).forEach(function(k){used[k]=1});
   var termText=Object.keys(used).map(function(k){return k+' '+(l.terms[k]||p.terms[k]||'')}).join(' ');
-  out.push({kind:'lesson',item:l,f:[[4,toks(l.title)],[3,toks(l.promise)],[2,toks(l.sections.map(function(x){return x.heading}).join(' '))],[2,toks(termText)],[1,toks(l.sections.map(function(x){return x.text}).join(' '))]]})});
+  out.push({kind:'lesson',item:l,f:[[4,toks(l.title)],[4,toks(l.asked&&l.asked.question)],[3,toks(l.promise)],[2,toks(l.sections.map(function(x){return x.heading}).join(' '))],[2,toks(termText)],[1,toks(l.sections.map(function(x){return x.text}).join(' '))]]})});
  p.weeks.forEach(function(w){out.push({kind:'week',item:w,f:[[4,toks(w.title)],[2,toks(w.items.map(function(i){return i.heading}).join(' '))],[1,toks(w.items.map(function(i){return[i.before,i.after,i.why,i.for_you,partName(p,i.part)].join(' ')}).join(' '))]]})});
  return docCache[p.id]=out}
 function search(p,q){var qs=toks(q).filter(function(w,i,a){return a.indexOf(w)===i});if(!qs.length)return[];
  return docs(p).map(function(d){var sc=0;qs.forEach(function(w){d.f.forEach(function(f){if(has(f[1],w))sc+=f[0]})});return{d:d,sc:sc}}).filter(function(x){return x.sc>=2}).sort(function(a,b){return b.sc-a.sc}).slice(0,3).map(function(x){return x.d})}
-function askCmd(q){return'/learn "'+String(q).replace(/"/g,"'").replace(/\s+/g,' ').trim()+'" --depth '+DEPTH_WORD[st.askDepth]+(st.askQuiz?' --quiz':'')}
-function askResults(p,q){var hits=search(p,q);
- var h='<div class="askres">'+(hits.length?'<h3>Lessons that may answer it</h3><ul class="list">'+hits.map(function(d){var x=d.item;return'<li><a class="item" href="'+(d.kind==='lesson'?lessonHref(p,x.id):weekHref(p,x.id))+'"><span class="grow"><span class="t">'+esc(x.title)+'</span><br><span class="small muted">'+(d.kind==='lesson'?'Lesson'+(mins(x,st.askDepth)?', '+mins(x,st.askDepth):''):'What changed, '+range(x))+'</span></span>'+CHEV+'</a></li>'}).join('')+'</ul>':'<p class="muted">No lesson here matches these words yet.</p>');
- h+='<h3 style="margin-top:14px">Have a new lesson written</h3><p class="small muted">Paste this in your coding agent. It writes the lesson from the repo, and the lesson then appears here.</p><pre class="wrap" id="askcmd">'+esc(askCmd(q))+'</pre><button type="button" class="btn block" data-a="copycmd">Copy</button></div>';
- return h}
+function askCmd(q){var w=ps(cur().id).want.filter(function(i){return part(cur(),i)});q=String(q||'').replace(/"/g,"'").replace(/\s+/g,' ').trim();
+ return'/learn'+(q?' "'+q+'"':'')+(w.length?' --parts '+w.join(','):'')+' --depth '+DEPTH_WORD[st.askDepth]+(st.askQuiz?' --quiz':'')}
+// a lesson covers a starred part when it has every level up to the depth asked, and a quiz there when one is asked
+function covers(l,d,qz){return reach(l)>=d&&(!qz||quizAt(l,d))}
+// a part's lessons, the one most about it first (fewest parts), else in the course's order
+function partLessons(p,x){return arr(x.lessons).map(function(i){return lesson(p,i)}).filter(Boolean).map(function(l,i){return[l,i]}).sort(function(a,b){return a[0].parts.length-b[0].parts.length||a[1]-b[1]}).map(function(a){return a[0]})}
+// what a starred part lacks, in one sentence
+function lackLine(o,d,qz){var x=esc(o.x.name),n=o.ls.length,one_=n===1,top=0,anyQ=false;
+ if(!n)return x+' has no lesson yet.';
+ o.ls.forEach(function(l){top=Math.max(top,reach(l));if(quizAt(l,d))anyQ=true});
+ var the=(one_?'The lesson on ':'The lessons on ')+x,has=one_?' has':' have';
+ if(top<d)return the+(top?(one_?' goes':' go')+' no deeper than '+DEPTHS[top-1][1]:has+' nothing at Quick')+(qz&&!anyQ?' and'+has+' no quiz':'')+'.';
+ return one_?the+' has no quiz.':'No lesson on '+x+' goes to '+DEPTHS[d-1][1]+' with a quiz.'}
+function askResults(p,q){var d=+st.askDepth||2,qz=!!st.askQuiz,ws=wants(p),hits=[],got={};
+ if(!q&&!ws.length)return'';
+ function add(l){if(l&&!got[l.id]){got[l.id]=1;hits.push({kind:'lesson',item:l})}}
+ function list(head){return'<h3>'+head+'</h3><ul class="list">'+hits.map(function(o){var x=o.item;return'<li><a class="item" href="'+(o.kind==='lesson'?lessonHref(p,x.id):weekHref(p,x.id))+'"><span class="grow"><span class="t">'+esc(x.title)+'</span><br><span class="small muted">'+(o.kind==='lesson'?'Lesson'+(mins(x,d)?', '+mins(x,d):''):'What changed, '+range(x))+'</span></span>'+CHEV+'</a></li>'}).join('')+'</ul>'}
+ function cmd(head,line){return'<h3 style="margin-top:14px">'+head+'</h3><p class="small muted">'+line+'</p><pre class="wrap" id="askcmd">'+esc(askCmd(q))+'</pre><p class="small muted cmdalt">If your agent does not know <code>/learn</code>, use <code>/code-to-tutorial:learn</code>.</p><button type="button" class="btn block" data-a="copycmd">Copy</button>'}
+ var per=ws.map(function(x){var ls=partLessons(p,x);return{x:x,ls:ls,ok:ls.filter(function(l){return covers(l,d,qz)})}});
+ // a typed question: the starred parts' lessons and what the words find, then the command
+ if(q){per.forEach(function(o){o.ls.forEach(add)});hits=hits.slice(0,4);
+  search(p,q).forEach(function(o){if(o.kind==='lesson'&&got[o.item.id])return;hits.push(o)});
+  return'<div class="askres">'+(hits.length?list('Lessons that may answer it'):'<p class="muted">No lesson here matches these words yet.</p>')+cmd('Have a new lesson written','Paste this in your coding agent. It writes the lesson from the repo, and the lesson then appears here.')+'</div>'}
+ // only starred parts: one lesson for each part first, then the others, up to four
+ per.forEach(function(o){add(o.ok[0]||o.ls[0])});
+ per.forEach(function(o){(o.ok.length?o.ok:o.ls).forEach(add)});
+ hits=hits.slice(0,Math.max(4,per.length));
+ var lack=per.filter(function(o){return!o.ok.length}),them=ws.length===1?'the part':'the parts';
+ if(!lack.length)return'<div class="askres">'+list('Lessons that cover '+them+' you marked')+'<p class="small muted" style="margin-top:8px">Type a question above to get a command for a new lesson.</p></div>';
+ return'<div class="askres">'+(hits.length?list('Lessons on '+them+' you marked'):'')+'<p class="lacks">'+lack.map(function(o){return lackLine(o,d,qz)}).join(' ')+'</p>'+cmd('Have it written','Paste this in your coding agent. It reads the repo and writes what is missing, and the lesson then appears here.')+'</div>'}
 
 /* ---------- router ---------- */
 var ICON={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',book:'<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M8 7h7"/>',map:'<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="8.5" y="15" width="7" height="6" rx="1"/><path d="M6.5 10v2.5h11V10M12 12.5V15"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'};
@@ -605,11 +755,14 @@ function render(keep){var r=route(),h,title='',focus=null,p=null;arrived=!keep&&
   else{h=vMissing();title='Not here'}}}
  else{h=vMissing();title='Not here'}
  app.innerHTML=h;
+ if(!keep)gsel=null;
+ drawGraph();
  document.title=title?title:'Course';
  document.getElementById('topnav').innerHTML=navHtml(false);
  document.getElementById('footnav').innerHTML=navHtml(true);
  if(!keep){
   var el=focus&&document.getElementById('sec-'+focus);
+  if(toAsk&&document.getElementById('askcard')){toAsk=false;el=document.getElementById('askcard')}
   if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});else window.scrollTo(0,0);
   if(location.hash!==lastKey){lastKey=location.hash;try{app.focus({preventScroll:true})}catch(e){}}
  }}
@@ -633,16 +786,17 @@ var A={
   if(k==='theme')applyTheme();if(k==='depth')run=null;render(true);
   if(k==='depth'){var f=route()[4],x=f&&document.getElementById('sec-'+f);if(x&&x.scrollIntoView&&el.textContent==='Show it')x.scrollIntoView({block:'start'})}},
  term:function(el){var t=el.dataset.t,x=termText(t);openSheet(t,'<p>'+(x!=null?fmt(x):'<span class="muted">This word has no note in the course.</span>')+'</p>')},
- ev:function(el){var f=findEvidence(el);if(!f||!f.ev){toast('This source is not in the course');return}var p=cur(),c=f.blk.check,path=String(f.ev.path||'');
+ ev:function(el){var f=findEvidence(el);if(!f||!f.ev){toast('This source is not in the course');return}var p=cur(),c=f.blk.check,path=String(f.ev.path||''),ln=el.dataset.k==='lesson'?lesson(p,el.dataset.o):null,cm=typeof f.blk.commit==='string'&&f.blk.commit||ln&&ln.commit||p.checked.commit;
   openSheet('Where this comes from','<p style="margin-bottom:8px"><code>'+esc(path)+'</code></p>'+(f.ev.quote?'<pre class="wrap">'+esc(f.ev.quote)+'</pre>':'<p class="muted">No quote for this source.</p>')
    +'<button type="button" class="btn block" style="margin-top:12px" data-a="copy" data-t="'+esc(path)+'">Copy path</button>'
-   +(open_(c)?'<p class="why no" style="margin:12px 0 0">'+CHECK_WORDS[c]+'</p>'+checkNotes(f.blk):c==='supported'?'<p class="small muted" style="margin-top:10px">A checker found this section in the repo'+(p.checked.commit?' at commit '+esc(p.checked.commit):'')+'.</p>':''))},
+   +(open_(c)?'<p class="why no" style="margin:12px 0 0">'+CHECK_WORDS[c]+'</p>'+checkNotes(f.blk):c==='supported'?'<p class="small muted" style="margin-top:10px">A checker found this section in the repo'+(cm?' at commit '+esc(cm):'')+'.</p>':''))},
  part:function(el){var p=cur(),x=part(p,el.dataset.id);if(!x)return;var s=ps(p.id);
   var needs=x.needs.map(function(i){return part(p,i)}).filter(Boolean),by=p.parts.filter(function(y){return y.needs.indexOf(x.id)>=0}),ls=arr(x.lessons).map(function(i){return lesson(p,i)}).filter(Boolean);
   function btns(a){return a.length?'<div class="from" style="margin:4px 0 12px">'+a.map(function(y){return'<button type="button" class="chip plain" data-a="part" data-id="'+esc(y.id)+'">'+esc(y.name)+'</button>'}).join('')+'</div>':'<p class="muted small" style="margin:4px 0 12px">Nothing.</p>'}
-  openSheet(x.name,(x.line?'<p>'+esc(x.line)+'</p>':'')+'<p class="grp-n" style="margin-top:12px">It needs</p>'+btns(needs)+'<p class="grp-n">Needed by</p>'+btns(by)+'<p class="grp-n">Lessons</p>'+(ls.length?'<ul class="list" style="margin-bottom:12px">'+ls.map(function(l){return'<li><a class="item" style="min-height:44px" href="'+lessonHref(p,l.id)+'" data-a="close"><span class="grow">'+esc(l.title)+'</span>'+CHEV+'</a></li>'}).join('')+'</ul>':'<p class="muted small" style="margin:4px 0 12px">No lesson yet.</p>')
+  var w=s.want.indexOf(x.id)>=0;
+  openSheet(x.name,(x.line?'<p>'+esc(x.line)+'</p>':'')+'<button type="button" class="btn block wantbtn" data-a="want" data-id="'+esc(x.id)+'" aria-pressed="'+w+'"><span aria-hidden="true">'+(w?'★':'☆')+'</span>&nbsp;Want to learn</button><p class="grp-n" style="margin-top:12px">It needs</p>'+btns(needs)+'<p class="grp-n">Needed by</p>'+btns(by)+'<p class="grp-n">Lessons</p>'+(ls.length?'<ul class="list" style="margin-bottom:12px">'+ls.map(function(l){return'<li><a class="item" style="min-height:44px" href="'+lessonHref(p,l.id)+'" data-a="close"><span class="grow">'+esc(l.title)+'</span>'+CHEV+'</a></li>'}).join('')+'</ul>':'<p class="muted small" style="margin:4px 0 12px">No lesson yet.</p>')
    +(x.paths.length?'<p class="grp-n">Where it lives</p><ul class="paths">'+x.paths.map(function(f){return'<li><code>'+esc(f)+'</code><button type="button" class="btn" data-a="copy" data-t="'+esc(f)+'" aria-label="Copy '+esc(f)+'">Copy</button></li>'}).join('')+'</ul>':''));
-  withBadges(function(){s.seen[x.id]=true});
+  withBadges(function(){s.seen[x.id]=true});gsel=x.id;markGraph(gsel);
   if(route()[2]==='map'){var n=p.parts.filter(function(y){return s.seen[y.id]}).length,note=document.getElementById('seen-note');if(note)note.textContent=n+' of '+p.parts.length+' parts opened';
    var btn=app.querySelector('.part[data-id="'+(window.CSS&&CSS.escape?CSS.escape(x.id):x.id)+'"]');if(btn&&!btn.querySelector('.seen'))btn.insertAdjacentHTML('beforeend','<span class="seen">Opened</span>')}},
  pick:function(el){if(!run||run.checked)return;run.pick=+el.dataset.i;A._check()},
@@ -652,15 +806,25 @@ var A={
  seqcheck:function(){A._check()},
  _check:function(){run.checked=true;run.picks[run.i]=run.pick;run.res[run.i]=isRight(run.qs[run.i]);render(true);var w=document.getElementById('why');if(w&&w.scrollIntoView)w.scrollIntoView({block:'nearest'})},
  next:function(){if(!run)return;run.i++;run.pick=null;run.checked=false;run.seq=[];render()},
- done:function(el){var p=cur(),s=ps(p.id),id=el.dataset.id;if(s.done[id]){go(hp(p,'lessons'));return}var deep=st.depth===3;withBadges(function(){s.done[id]=true;if(deep)s.deep[id]=true;touchDay()});toast('Marked as done');render(true)},
+ done:function(el){var p=cur(),s=ps(p.id),id=el.dataset.id;if(s.done[id]){go(hp(p,'lessons'));return}var deep=wentDeep(p,id);withBadges(function(){s.done[id]=true;if(deep)s.deep[id]=true;touchDay()});toast('Marked as done');render(true)},
  weekdone:function(el){var p=cur(),s=ps(p.id),id=el.dataset.id;if(weekDone(p,id)){go(home(p));return}withBadges(function(){s.weeks[id]={done:true};touchDay()});toast(newest(p)&&newest(p).id===id?'You are up to date':'Marked as read');go(home(p))},
+ want:function(el){var p=cur(),s=ps(p.id),id=el.dataset.id,x=part(p,id);if(!x)return;var k=s.want.indexOf(id),on=k<0;
+  if(on)s.want.push(id);else s.want.splice(k,1);save();
+  el.setAttribute('aria-pressed',String(on));el.firstChild.textContent=on?'★':'☆';
+  toast(on?'On your list. It waits under Ask for a lesson.':'Off your list');
+  var q='[data-id="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]',nd=app.querySelector('.node'+q),bt=app.querySelector('.parts.lines .part'+q),box=document.getElementById('wantbox');
+  if(nd)nd.classList.toggle('want',on);
+  if(bt){var m=bt.querySelector('.wantm');if(on&&!m)bt.insertAdjacentHTML('beforeend','<span class="wantm">★ Want to learn</span>');else if(!on&&m)m.parentNode.removeChild(m)}
+  if(box)box.innerHTML=wantCard(p);else if(document.getElementById('askcard'))render(true)},
+ unwant:function(el){var p=cur(),s=ps(p.id),k=s.want.indexOf(el.dataset.id);if(k>=0)s.want.splice(k,1);save();render(true);var i=document.getElementById('askq');if(i)i.focus()},
+ toask:function(){toAsk=true;go(home(cur()))},
  askquiz:function(el){st.askQuiz=el.checked;save();A._askRefresh()},
- _askRefresh:function(){var p=cur(),pre=document.getElementById('askcmd');if(pre&&askLast[p.id])pre.textContent=askCmd(askLast[p.id])},
+ _askRefresh:function(){var p=cur(),box=document.getElementById('askres');if(box&&askOn[p.id])box.innerHTML=askResults(p,askLast[p.id]||'')},
  ask:function(){var p=cur(),i=document.getElementById('askq'),q=(i&&i.value||'').trim();
-  if(!q){toast('Type a question first');if(i)i.focus();return}
-  askLast[p.id]=q;askDraft[p.id]=i.value;var box=document.getElementById('askres');if(box){box.innerHTML=askResults(p,q);var r=box.querySelector('.askres');if(r&&r.scrollIntoView)r.scrollIntoView({block:'nearest'})}},
+  if(!q&&!wants(p).length){toast('Type a question, or mark a part on the map with the star');if(i)i.focus();return}
+  askLast[p.id]=q;askOn[p.id]=true;askDraft[p.id]=i.value;var box=document.getElementById('askres');if(box){box.innerHTML=askResults(p,q);var r=box.querySelector('.askres');if(r&&r.scrollIntoView)r.scrollIntoView({block:'nearest'})}},
  copycmd:function(){var pre=document.getElementById('askcmd');if(pre)copyText(pre.textContent)},
- askabout:function(el){var p=cur(),cmd='/learn-ask '+p.id+'/'+el.dataset.id+' "your question"';openSheet('Ask about this lesson','<p>Paste this in your coding agent, with your question between the quotes.</p><pre class="wrap">'+esc(cmd)+'</pre><button type="button" class="btn block" style="margin-top:12px" data-a="copy" data-t="'+esc(cmd)+'">Copy</button>')},
+ askabout:function(el){var p=cur(),cmd='/learn "your question" --lesson '+el.dataset.id;openSheet('Ask about this lesson','<p>Paste this in your coding agent, with your question between the quotes.</p><pre class="wrap">'+esc(cmd)+'</pre><button type="button" class="btn block" style="margin-top:12px" data-a="copy" data-t="'+esc(cmd)+'">Copy</button>')},
  copy:function(el){copyText(el.dataset.t)},
  copyfb:function(){copyText(feedbackNote())},
  fb:function(el){var p=cur(),id=el.dataset.id;
@@ -671,16 +835,19 @@ var A={
  signinok:function(){var i=document.getElementById('nm'),n=(i&&i.value||'').trim();if(!n){toast('Type a name');return}st.user={name:n.slice(0,40)};save();closeSheet();render(true);toast('Signed in')},
  signout:function(){st.user=null;save();render(true);toast('Signed out. Your progress stays in this browser.')},
  reset:function(){openSheet('Forget everything?','<p>Your progress, badges, feedback and settings for this course are removed from this browser.</p><div class="btns"><button type="button" class="btn" data-a="close">Keep them</button><button type="button" class="btn primary" data-a="resetok">Forget everything</button></div>')},
- resetok:function(){st=fresh();save();run=null;askLast={};askDraft={};applyTheme();closeSheet();go('#/');toast('Started again')}
+ resetok:function(){st=fresh();save();run=null;askLast={};askOn={};askDraft={};applyTheme();closeSheet();go('#/');toast('Started again')}
 };
 document.addEventListener('click',function(e){
  if(e.target===sheet){closeSheet();return}
- var el=e.target.closest('[data-a]');if(!el)return;var a=el.dataset.a;if(a.charAt(0)==='_'||!A[a])return;
+ var el=e.target.closest('[data-a]');if(!el){if(e.target.closest('#graph')){gsel=null;markGraph(null)}return}var a=el.dataset.a;if(a.charAt(0)==='_'||!A[a])return;
  if(el.tagName==='INPUT')return;
  A[a](el)});
 document.addEventListener('change',function(e){var el=e.target;if(el&&el.id==='askquiz')A.askquiz(el)});
 document.addEventListener('input',function(e){var el=e.target;if(el&&el.id==='askq')askDraft[cur().id]=el.value});
 document.addEventListener('keydown',function(e){if(e.key!=='Enter'||!e.target)return;if(e.target.id==='askq'){e.preventDefault();A.ask()}else if(e.target.id==='nm'){e.preventDefault();A.signinok()}});
+function overNode(e){var t=e.target&&e.target.closest?e.target.closest('.node'):null;if(t)markGraph(e.type==='mouseover'||e.type==='focusin'?t.dataset.id:gsel)}
+['mouseover','mouseout','focusin','focusout'].forEach(function(k){document.addEventListener(k,overNode)});
+window.addEventListener('resize',function(){clearTimeout(gT);gT=setTimeout(function(){var box=document.getElementById('graph');if(box&&+box.dataset.w!==box.clientWidth)drawGraph()},120)});
 window.addEventListener('hashchange',function(){closeSheet();render()});
 applyTheme();render();
 })();

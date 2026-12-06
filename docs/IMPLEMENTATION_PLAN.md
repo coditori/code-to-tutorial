@@ -9,9 +9,9 @@ used in that run or named as not built. The run's results are in section 7.
 ```mermaid
 flowchart LR
   subgraph plugin["The plugin (this repo)"]
-    S["scripts/: scan, validate, assemble (no model)"]
+    S["scripts/: scan, validate, assemble, learn (no model)"]
     A["agents/: lesson writer, claim checker"]
-    K["skills/: tutorial-build, later learn and tutorial-update"]
+    K["skills/: tutorial-build, learn; later tutorial-update"]
     V["viewer/: one HTML file, already built"]
   end
   subgraph target["The target repo's tutorial folder"]
@@ -40,8 +40,10 @@ flowchart LR
 | `viewer/index.html` | The reader's side, from the approved mockup, reading `data.js` | Built in the run |
 | `tests/viewer_check.cjs`, `tests/fixtures/sample/` | Opens every screen of a course at six window sizes and two depths, walks a reader's tasks, fails on overflow, small targets, broken marks | Built in the run |
 | `skills/tutorial-build/SKILL.md` | The steps the main agent follows | Written from the run; not yet run as a skill |
-| `.claude-plugin/` | Manifest and marketplace file | Not built |
-| `skills/learn/` | One lesson on request, at a depth | Not built |
+| `.claude-plugin/` | `plugin.json` (name, version 0.1.0, description, author) and `marketplace.json` (this folder as a local marketplace, one entry with source `./`) | Built; `claude plugin validate` and `--strict` pass. Not installed yet |
+| `skills/learn/` | One lesson on request, at a depth (decision 15) | Written; not yet run as a skill |
+| `scripts/learn.py` | `find` (the course folder, the lessons that cover a request, word matches for a question, unfinished entries, a verdict), `add` (a lesson on request in the outline; the question from standard input), `extend` (plans an extension, writes nothing), `raise` (records the depth or quiz once the lesson has it), `drop` (removes an entry whose lesson was never written) | Built, with unit tests |
+| `tests/test_learn.py`, `tests/test_validate_asked.py`, `tests/test_request_rules.py`, `tests/course_kit.py` | Unit tests of `learn.py`, of the validator's rules for lessons on request, of the rules a review asked for (decision 15) and of `assemble.py`, on a small git repository made in a temporary folder | Built: 81 tests |
 | `skills/tutorial-update/` | The weekly lesson and re-checking | Not built |
 
 Python scripts use the standard library only, so nothing is installed on the
@@ -109,6 +111,92 @@ visible mark and the checker's note.
 12. **The viewer shuffles answer options** (added during the run). Writers
     put the right answer first in 76 of 84 one-answer questions. Position is
     the viewer's job, not the writer's.
+13. **The map is a graph, and its arrows carry the count** (owner,
+    2026-12-05: "the map should be a graph ... with most important ones and
+    number of dependencies should be obvious not by text or number but in
+    edges"). The map page draws the parts in rows, a part above what it
+    needs, one arrow per `needs` entry. It opens on the main parts (the half
+    of the map with the most arrows) with every part one tap away. In the
+    main view an arrow to a part that is left out is a short dashed arrow,
+    so a part keeps all its arrows. A tapped part lights its own arrows and
+    dims the rest. The viewer lays the graph out itself (rows by what needs
+    what, an arrow that passes a row gets its own place in it, a circle of
+    needs is drawn with one arrow upward); no library, so the course still
+    opens from a folder. The list of parts by group, with each part's line,
+    stays under the graph. The check holds it: one arrow for every need in
+    both views, no part outside the graph or on another, and a tapped part
+    lights exactly its arrows.
+14. **A star on a part: "Want to learn"** (owner, 2026-12-05: a plus sign or
+    a favourite button on the map that adds the topic to a list in local
+    storage, which goes to the "What do you want to know" section). A part's
+    sheet has a star toggle with the words "Want to learn"; a star with
+    words, not a plus, because it shows on and off and can mark the part on
+    the graph. The list is kept in this browser per project (`want` in the
+    project's state, part ids in the order picked) and is not part of the
+    course's files. The map page lists the starred parts with a button to
+    Ask for a lesson. There they stand above the question field, each with
+    a × to take it off; "Find or make" offers the lessons that cover those
+    parts first, and the command carries them as `--parts <id>,<id>`, with
+    or without a typed question. `learn` (M4) has to read `--parts`.
+15. **A lesson on request** (M4). `/learn ["question"] [--lesson id]
+    [--parts id,id] [--depth quick|normal|deep] [--quiz]`, or the same in
+    free words; `--lesson` is the lesson the reader was reading (its parts
+    count as asked when none are named; a lesson written from it records
+    `"after": "<id>"` in `asked`);
+    depth normal and no quiz by default. `learn.py find` decides what a
+    script can: the course folder, the lessons that name each asked part
+    (those that name it first first), what each lacks for the request (a
+    level up to the depth, the quiz), and plain word matches for a
+    question: the asked lesson's sections first, then by the word score,
+    half again as high (at least 4 more) for a lesson on an asked part, and
+    the best two matching sections of each asked part's own lesson (the
+    lessons that name it first, else the one that names it earliest) are
+    always among the hits, however low their score. Its verdict is `covered`, `extend`, `write` or, for a
+    question with matches, `decide`: the model reads the matching sections
+    and counts the question as answered only when their claims state the
+    answer. A new lesson is a lesson file with an `asked` object (question,
+    parts, depth, quiz, date), carried by its outline entry too, on one
+    outline step "Asked for" with `"asked": true`. It needs 3 to 10
+    sections, at least 2 of level 1 and one of every level up to the asked
+    depth; minutes for the levels it has; a quiz of 3 to 6 questions only
+    when asked; the asked parts first. Every other rule is a built
+    lesson's, and a built lesson's rules did not change. A lesson that
+    lacks a level or the quiz is extended, not written again: new sections
+    at the end, nothing existing touched, only the new parts checked, their
+    verdicts added to the check file with their commit. One writer and one
+    fresh checker per request, at most two fix rounds. `learn.py` reuses
+    `assemble.py`'s rule for what holds for a section today. The course is
+    checked at the commit most check files name; a lesson checked at
+    another commit carries it in `data.js`, and so does a section checked
+    at another commit than its lesson (the viewer's source sheet names it).
+
+    After an independent review (2026-12-05), ten rules were added:
+    (1) every file is valid at every step: `extend` only plans, the writer
+    adds, the checker checks, and `raise` records the depth or quiz in the
+    lesson and its outline entry only when the lesson has it; a writer that
+    fails leaves nothing to undo. (2) A lesson on request has every level
+    from 1 up to its deepest, no gap, so a level added later goes at the end.
+    (3) `add` checks the question with the validator's own function and
+    writes nothing when it could not be stored. (4) A statement still wrong
+    after the last round is taken out with its sentence (`"resolved":
+    "removed"`; the check file keeps its number, the lesson's claims are the
+    rest in order; a section left without a claim becomes kind `unknown`):
+    a wrong statement is never published, and the course still builds.
+    (5) An outline entry whose lesson was never written is listed by
+    `find`, reused by `add` for the same request and removed by `drop`.
+    (6) A section or question of a lesson on request without a verdict is a
+    warning that says "not checked"; the skill validates after the checker
+    and after each round and goes back to a checker until there is none, and
+    tells the reader how many statements stay unchecked. (7) Evidence from a
+    path `never_read` names is an error; the patterns read as in
+    `.gitignore` (`data/` is every folder called `data`, `/data/` the one
+    at the root). (8) A question of stop words only reads the asked lesson,
+    or the asked parts' own lessons (`decide`), and with neither it is
+    `nothing_asked`; words are Unicode letters and digits, in `learn.py`
+    and the viewer's search alike. (9) The question reaches the scripts on
+    standard input (`--question -`, a quoted heredoc), never in a command
+    line. (10) The validator answers every odd shape with an error line,
+    never a traceback.
 
 ## 4. Milestones
 
@@ -118,9 +206,9 @@ Each has a test that says it is done.
 |---|---|---|---|
 | M0 | Format and validator | A good sample passes, a broken one fails on each broken rule | Used on 20 real files and 20 check files. No test of its own yet (M7) |
 | M1 | First run by hand on carbitrage | A course of the whole repo opens from a folder, every quote verified, every claim checked once | Done (section 7) |
-| M2 | Viewer from data | The headless check passes on the fixture and on the real course at six sizes | Done: 514 and 828 screens, 0 problems |
-| M3 | **A plugin that installs** | `.claude-plugin/plugin.json` and `marketplace.json` written from the current docs; `claude plugin validate` passes; installed from this folder; `/tutorial-build` runs the ten steps on a second repo without help, asking the wizard through the question tool | Next |
-| M4 | **`learn`: one lesson on request** | "teach me X, this deep" finds an existing lesson or writes one (writer, validator, checker, assemble) in one go; the offer after a piece of work is one question with "not now" | |
+| M2 | Viewer from data | The headless check passes on the fixture and on the real course at six sizes | Done: 528 and 840 screens with the graph map (514 and 828 before it), 0 problems |
+| M3 | **A plugin that installs** | `.claude-plugin/plugin.json` and `marketplace.json` written from the current docs; `claude plugin validate` passes; installed from this folder; `/tutorial-build` runs the ten steps on a second repo without help, asking the wizard through the question tool | Partly done (2026-12-05): both manifests written from the current documentation; `claude plugin validate` and `--strict` pass (it lists the two skills and the two agents; its directory check, which does not change the verdict, wants a licence, open decision 1). The skills and agents name the plugin's folder as `${CLAUDE_PLUGIN_ROOT}` and the agents as `code-to-tutorial:lesson-writer` and `code-to-tutorial:claim-checker`. **Not done:** installed from this folder (the owner's step, README "Install"), and `/tutorial-build` run on a second repository without help |
+| M4 | **`learn`: one lesson on request** | "teach me X, this deep", or `--parts` with the parts a reader starred on the map (decision 14), finds an existing lesson or writes one (writer, validator, checker, assemble) in one go; the offer after a piece of work is one question with "not now" | Done but for the offer (2026-12-05): `scripts/learn.py` (`find`, `add`, `extend`, `raise`, `drop`), `skills/learn/SKILL.md`, the format's and the validator's rules for a lesson on request and for extending one, `assemble.py`'s commit per lesson, the writer's and the checker's parts for it, 81 unit tests, and the viewer's side (the ask card gives a command only when running it makes something, the question line, the step, the commit; its check passes on the fixture and the first course). An independent review found ten defects; all ten are fixed, each with a test. Run on the first course: `/learn --parts magazine --depth normal --quiz` through `claude --plugin-dir` answered with the existing lesson and started no agent; a question about the Car Guide's fault parts went `decide`, then `write`: one writer, the validator, one fresh checker (34 statements: 33 supported, 1 partly, 0 wrong; 3 of 6 questions guessable), one fix round, a fresh second check (all 5 rewrites pass), assemble (20 lessons, 737 statements, 0 unchecked); about 600,000 subagent tokens for that one lesson. The session's model followed the skill by hand for the write path, with the agents' files as rules. **Not done:** the write path started by the slash command itself with the plugin's own agent types, `extend` on a real course, and the offer after a piece of work tried in a session |
 | M5 | **`tutorial-update`: the week and re-checking** | Run after new commits: broken quotes found by the validator, their sections rewritten and checked, one week file written, the site rebuilt. Tried by moving carbitrage's course from its commit to the newest (43 commits) | |
 | M6 | Measurement | A reader exam written from the repo; reader agents take it with no course, with their depth's lessons and with the whole repo; the report shows precision (from the checks), coverage (parts and core facts with a lesson) and their harmonic mean, and the uplift of the course over no course | |
 | M7 | Tests of the tool itself | Parcel Point as a small real repo with planted facts and traps; planted wrong claims that the checker must catch; unit tests of the three scripts; the viewer check in one command | |
@@ -161,6 +249,33 @@ M3 to M5 make the tool usable by the owner every week, which is the point of
 - **Three quotes a section** is tight for four claims; writers dropped true
   detail to stay inside it. A claim that something is absent can carry no
   quote at all.
+- **The graph with every part is dense on a small phone** (19 parts and 39
+  arrows in 254 px): readable only with a part tapped. The main view is the
+  phone's view. A lesson's map picture and the tap-the-part question still
+  draw the parts as a grid, without arrows.
+- **The find step's word match is plain words.** Stop words out, a light
+  stem, a heading word counts 3, a claim word 2, a text word 1. It knows no
+  synonyms. The asked parts lift their lessons' sections by a fixed rule
+  (half again, at least 4), so a section elsewhere with many more shared
+  words can still rank above them. A common word ("depot", "part") matches
+  many sections, so a question on a large course nearly always gets
+  `decide`, and the model reads up to 8 sections, more when the asked parts'
+  lessons add theirs, before it can say "write".
+- **"Answered or not" is the model's judgement.** The rule is that the
+  sections' claims must state the answer, but no script checks the
+  judgement. A wrong "answered" sends the reader to sections that only
+  touch the subject.
+- **A lesson on request is checked once, by one checker.** The build's
+  checks ran in parallel over many lessons; here one fresh checker and at
+  most two fix rounds decide what is marked.
+- **A part's lessons are found by the lesson's `parts` list.** A lesson that
+  teaches a part without naming it there is not offered.
+- **A changed file count is per part's paths.** It counts committed changes
+  between the course's commit and HEAD, not changes in the working tree.
+- **A lesson on request read deeper than its levels** shows the reading
+  time of its deepest level (the whole lesson) and says it goes no deeper:
+  its `minutes` hold only its own levels, and the viewer falls back to the
+  deepest one it has.
 - **Not checked:** Safari, a real phone, a screen reader.
 
 ## 6. Open decisions for the owner

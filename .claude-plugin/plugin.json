@@ -1,0 +1,8 @@
+{
+  "name": "code-to-tutorial",
+  "version": "0.1.0",
+  "description": "Builds a course about the current repository, checked against its code, and writes one lesson on request at a chosen depth.",
+  "author": {
+    "name": "code-to-tutorial authors"
+  }
+}

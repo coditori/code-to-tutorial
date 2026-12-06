@@ -7,11 +7,19 @@ Validates the folder, reads the lessons, the weeks and the checker's verdicts,
 and writes site/index.html (the viewer, copied), site/data.js (the course),
 REPORT.md and OPEN_QUESTIONS.md. It refuses when the validator finds an error or
 when a claim the checker called wrong is still unresolved.
+
+The course is checked at the commit most check files name. A lesson whose check
+file names another commit (a lesson on request, written later) carries that
+commit in data.js, and so does a section whose verdicts name another commit than
+its lesson's (a section added later). A claim taken out after the check
+("resolved": "removed") counts in the first check and is no longer in the lesson. learn.py uses section_marks and course_commit from here, so
+"what holds for a section today" has one rule.
 """
 
 from __future__ import annotations
 
 import argparse
+import collections
 import datetime
 import json
 import shutil
@@ -51,18 +59,28 @@ def apply_checks(subject: dict, check: dict | None, counts: dict, review: list) 
     blocks = subject.get("sections") or subject.get("items") or []
     verdicts = {s.get("section"): s for s in (check or {}).get("sections", [])}
     for block in blocks:
+        if not isinstance(block, dict):
+            continue
         claims = block.get("claims") or []
-        counts["claims"] += len(claims)
         found = verdicts.get(block.get("id"))
         if found is None:
+            counts["claims"] += len(claims)
             counts["unchecked"] += len(claims)
             if claims:
                 block["check"] = "unchecked"
             continue
         worst = "supported"
         notes: list[str] = []
-        for claim in found.get("claims", []):
+        entries = sorted(found.get("claims", []), key=lambda c: c.get("claim", 0))
+        counts["claims"] += len(entries)                             # as checked, those taken out too
+        position = 0
+        for claim in entries:
             counts[claim.get("verdict", "not_found")] += 1          # the first check
+            if claim.get("resolved") == "removed":                   # no longer in the lesson
+                counts["removed"] += 1
+                continue
+            text = claims[position] if position < len(claims) else ""
+            position += 1
             now = standing(claim, "supported")
             if claim.get("resolved"):
                 counts["resolved"] += 1
@@ -70,7 +88,6 @@ def apply_checks(subject: dict, check: dict | None, counts: dict, review: list) 
                 counts["second"] += 1
                 counts["second_supported"] += now == "supported"
             if now not in ("supported", "rewritten"):
-                text = claims[claim["claim"]] if claim.get("claim", 99) < len(claims) else ""
                 last = claim.get("second") or claim
                 review.append({"where": f"{subject['id']}.{block['id']}", "verdict": now, "claim": text,
                                "note": last.get("note", ""), "fix": claim.get("fix", "")})
@@ -78,6 +95,8 @@ def apply_checks(subject: dict, check: dict | None, counts: dict, review: list) 
                     notes.append(last["note"])
             if WORST.index(now) > WORST.index(worst):
                 worst = now
+        if not claims:                    # every claim taken out: the section says nothing to mark (kind unknown)
+            continue
         # A text the checker flagged: fine once a second look says so, else it marks the section.
         flagged = found.get("text_ok") is False or found.get("level_ok") is False
         if flagged or "second_text_ok" in found:
@@ -113,6 +132,31 @@ def apply_checks(subject: dict, check: dict | None, counts: dict, review: list) 
     counts["questions"] += len(subject.get("quiz") or [])
 
 
+def section_marks(subject: dict, check: dict | None) -> dict[str, str]:
+    """What holds today for each section (or week item) that has claims, by its id.
+    The same rule as the site's marks: apply_checks run on a copy."""
+    copy = json.loads(json.dumps(subject))
+    try:
+        apply_checks(copy, check if isinstance(check, dict) else None, collections.defaultdict(int), [])
+    except (AttributeError, TypeError, KeyError, IndexError, ValueError):
+        copy = json.loads(json.dumps(subject))           # a check file of an odd shape counts as none
+        apply_checks(copy, None, collections.defaultdict(int), [])
+    return {block.get("id"): block["check"] for block in copy.get("sections") or copy.get("items") or []
+            if isinstance(block, dict) and "check" in block}
+
+
+def same_commit(a: str, b: str) -> bool:
+    """Two commit names are the same commit when one is a prefix of the other (short and long hashes)."""
+    return bool(a) and bool(b) and (a.startswith(b) or b.startswith(a))
+
+
+def course_commit(checks: dict[str, dict]) -> str:
+    """The commit the course was checked at: the one most check files name ("" when none names one)."""
+    named = collections.Counter(c.get("commit") for _, c in sorted(checks.items())
+                                if isinstance(c.get("commit"), str) and c.get("commit"))
+    return named.most_common(1)[0][0] if named else ""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("root", type=Path)
@@ -142,7 +186,7 @@ def main() -> int:
     checks = {p.stem: load(p, {}) for p in (folder / "checks").glob("*.json")}
 
     counts = dict.fromkeys(["claims", "supported", "partly", "wrong", "not_found", "unchecked", "resolved",
-                            "second", "second_supported",
+                            "removed", "second", "second_supported",
                             "questions", "questions_checked", "questions_ok", "questions_resolved",
                             "questions_second", "questions_second_ok"], 0)
     review: list[dict] = []
@@ -175,14 +219,33 @@ def main() -> int:
     for part in parts:
         part["lessons"] = [lesson["id"] for lesson in lessons if part["id"] in lesson.get("parts", [])]
     head = git(root, "log", "-1", "--format=%h|%ad", "--date=short").split("|")
+    # The course is checked at the commit most check files name; HEAD when no check names one.
+    checked_at = course_commit(checks)
+    checked = (git(root, "log", "-1", "--format=%h|%ad", "--date=short", checked_at).split("|")
+               if checked_at else head)
+    if checked_at and not (checked and checked[0]):
+        checked = [checked_at, ""]                      # a commit this clone does not have
+    for lesson in lessons:
+        own = (checks.get(lesson["id"]) or {}).get("commit")
+        if isinstance(own, str) and own and checked and not same_commit(own, checked[0]):
+            lesson["commit"] = own
+        # A section checked later than its lesson (added when the lesson was extended) names its own commit.
+        base = lesson.get("commit") or (checked[0] if checked else "")
+        by_id = {s.get("section"): s for s in (checks.get(lesson["id"]) or {}).get("sections", []) if isinstance(s, dict)}
+        for block in lesson.get("sections") or []:
+            mine = (by_id.get(block.get("id")) or {}).get("commit")
+            if isinstance(mine, str) and mine and not same_commit(mine, base):
+                block["commit"] = mine
+    asked = sum(1 for lesson in lessons if lesson.get("asked"))
     behind = git(root, "rev-list", "--count", "HEAD..@{u}")
     note = f"This checkout was {behind} commits behind its upstream when the course was built." if behind.isdigit() and int(behind) else ""
-    report = {"lessons": len(lessons), **counts, "open_questions": open_questions,
+    report = {"lessons": len(lessons), "lessons_asked": asked, **counts, "open_questions": open_questions,
               "parts": len(parts), "parts_with_a_lesson": sum(1 for p in parts if p["lessons"])}
     course = {"format": 1, "built": datetime.date.today().isoformat(), "projects": [{
         "id": config.get("id", root.name), "name": config.get("name", root.name), "owner": config.get("owner", ""),
         "line": config.get("line", ""),
-        "checked": {"commit": head[0] if head else "", "date": head[1] if len(head) > 1 else "", "note": note},
+        "checked": {"commit": checked[0] if checked else "", "date": checked[1] if len(checked) > 1 else "",
+                    "note": note},
         "groups": course_map.get("groups", []), "parts": parts, "terms": terms,
         "steps": outline.get("steps", []), "lessons": lessons, "weeks": weeks, "test": test, "report": report,
     }]}
@@ -197,16 +260,23 @@ def main() -> int:
     else:
         print(f"warning  no viewer at {args.viewer}: data.js written, index.html not")
 
-    checked = counts["claims"] - counts["unchecked"]
+    later = [lesson["id"] for lesson in lessons if lesson.get("commit")]
+    checked_claims = counts["claims"] - counts["unchecked"]
     lines = [f"# How this course was checked", "",
-             f"Built {course['built']} from commit {head[0] if head else '?'}"
-             + (f" ({head[1]})" if len(head) > 1 else "") + ".", note, "",
+             f"Built {course['built']} from commit {checked[0] if checked and checked[0] else '?'}"
+             + (f" ({checked[1]})" if len(checked) > 1 and checked[1] else "") + "."
+             + (f" The repository was at {head[0]} when this was assembled."
+                if head and head[0] and checked and not same_commit(head[0], checked[0]) else ""), note, "",
              f"- {len(lessons)} lessons, {len(weeks)} weekly lessons, {len(parts)} parts on the map, "
              f"{report['parts_with_a_lesson']} of them with a lesson.",
-             f"- {counts['claims']} statements. {checked} were checked by a second agent that did not write them.",
+             f"- Lessons on request, asked for by a reader: {asked}"
+             + (f"; checked at another commit: {', '.join(later)}." if later else "."),
+             f"- {counts['claims']} statements. {checked_claims} were checked by a second agent that did not write them.",
              f"- First check: {counts['supported']} supported, {counts['partly']} partly, "
              f"{counts['wrong']} wrong, {counts['not_found']} not found in the repo.",
-             f"- {counts['resolved']} statements were rewritten after the first check, by their writer, from the checker's notes.",
+             f"- {counts['resolved']} statements were rewritten after the first check, by their writer, from the checker's notes."
+             + (f" {counts['removed']} taken out by their writer after the last round (a statement still wrong "
+                f"is never published)." if counts["removed"] else ""),
              (f"- Second check, of the rewritten statements only: {counts['second']} checked, "
               f"{counts['second_supported']} supported." if counts["second"]
               else "- A rewritten statement was not checked a second time."),
@@ -233,7 +303,8 @@ def main() -> int:
     print("sections as they stand: " + ", ".join(f"{count} {word}" for word, count in sorted(marks.items())))
     print(f"{len(lessons)} lessons, {len(weeks)} weeks, {counts['claims']} statements "
           f"({counts['supported']} supported, {counts['partly']} partly, {counts['wrong']} wrong, "
-          f"{counts['not_found']} not found, {counts['unchecked']} unchecked, {counts['resolved']} resolved).")
+          f"{counts['not_found']} not found, {counts['unchecked']} unchecked, {counts['resolved']} resolved, "
+          f"{counts['removed']} taken out).")
     print(f"Open: {site / 'index.html'}")
     return 0
 

@@ -1,0 +1,14 @@
+{
+  "name": "code-to-tutorial",
+  "description": "The code-to-tutorial plugin, installed from this folder.",
+  "owner": {
+    "name": "code-to-tutorial authors"
+  },
+  "plugins": [
+    {
+      "name": "code-to-tutorial",
+      "source": "./",
+      "description": "Builds a course about the current repository, checked against its code, and writes one lesson on request at a chosen depth."
+    }
+  ]
+}

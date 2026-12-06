@@ -1,7 +1,10 @@
 // The viewer's test course: the mockup's two invented projects in the assembled format
 // (skills/tutorial-build/references/format.md, "The assembled course"). Nothing here is real:
 // the files the evidence quotes do not exist. Parcel Point's map is grown to 19 parts in 4
-// groups, the size of a real course's map, and 9 of its parts have no lesson yet.
+// groups, the size of a real course's map, and 7 of its parts have no lesson yet. Two of its
+// lessons were written on request (step "Asked for"): one asked with a question at depth Quick,
+// with no quiz and only level 1 sections; one asked for a part at depth Normal, with a quiz,
+// checked at a later commit than the course.
 window.COURSE = {
   "format": 1,
   "built": "2026-12-05",
@@ -24,12 +27,12 @@ window.COURSE = {
         {"id": "courier-scanner", "name": "Courier scanner", "group": "see", "line": "The courier scans a parcel at the shop's door so the shop knows it is coming.", "paths": ["courier/scan.js"], "needs": ["api"], "lessons": []},
         {"id": "shop-admin", "name": "Shop administration page", "group": "see", "line": "The shop owner sets opening hours and sees how full the shelf is.", "paths": ["admin/"], "needs": ["api", "settings"], "lessons": []},
         {"id": "status-page", "name": "Status page", "group": "see", "line": "Shows customers whether texts and emails are going out.", "paths": ["site/status.html"], "needs": ["notifier"], "lessons": []},
-        {"id": "api", "name": "API", "group": "mid", "line": "The one door to the data. Every screen asks it.", "paths": ["api/routes/"], "needs": ["code-maker", "queue", "database", "shelf-planner"], "lessons": ["overview", "journey"]},
+        {"id": "api", "name": "API", "group": "mid", "line": "The one door to the data. Every screen asks it.", "paths": ["api/routes/"], "needs": ["code-maker", "queue", "database", "shelf-planner"], "lessons": ["overview", "journey", "asked-shelf"]},
         {"id": "code-maker", "name": "Code maker", "group": "mid", "line": "Makes a pick-up code and checks one.", "paths": ["api/codes.py"], "needs": ["database"], "lessons": ["codes", "journey", "rules"]},
         {"id": "queue", "name": "Queue", "group": "mid", "line": "The waiting line of messages to send.", "paths": ["workers/queue.py"], "needs": [], "lessons": ["codes", "journey"]},
-        {"id": "notifier", "name": "Notifier", "group": "mid", "line": "Sends the customer the code by text or email.", "paths": ["workers/notifier.py"], "needs": ["queue", "database", "text-service-link"], "lessons": ["codes", "journey"]},
-        {"id": "text-service-link", "name": "Text and email service link", "group": "mid", "line": "Talks to the outside service that delivers texts and emails.", "paths": ["workers/providers/"], "needs": [], "lessons": []},
-        {"id": "shelf-planner", "name": "Shelf planner", "group": "mid", "line": "Picks a free place on the shelf for each new parcel.", "paths": ["api/shelf.py"], "needs": ["database"], "lessons": []},
+        {"id": "notifier", "name": "Notifier", "group": "mid", "line": "Sends the customer the code by text or email.", "paths": ["workers/notifier.py"], "needs": ["queue", "database", "text-service-link"], "lessons": ["codes", "journey", "asked-texts"]},
+        {"id": "text-service-link", "name": "Text and email service link", "group": "mid", "line": "Talks to the outside service that delivers texts and emails.", "paths": ["workers/providers/"], "needs": [], "lessons": ["asked-texts"]},
+        {"id": "shelf-planner", "name": "Shelf planner", "group": "mid", "line": "Picks a free place on the shelf for each new parcel.", "paths": ["api/shelf.py"], "needs": ["database"], "lessons": ["asked-shelf"]},
         {"id": "database", "name": "Database", "group": "behind", "line": "Parcels, code fingerprints and hand-overs.", "paths": ["db/schema.sql", "db/roles.sql"], "needs": [], "lessons": ["overview", "codes", "rules"]},
         {"id": "night-job", "name": "Night job", "group": "behind", "line": "At 02:00 removes parcels whose code ran out.", "paths": ["jobs/night.py"], "needs": ["database"], "lessons": ["overview", "journey", "rules"]},
         {"id": "backups", "name": "Backups", "group": "behind", "line": "Copies the Database every hour to a second place.", "paths": ["ops/backup.sh"], "needs": ["database"], "lessons": []},
@@ -50,7 +53,8 @@ window.COURSE = {
         {"id": 0, "name": "The project in ten minutes"},
         {"id": 1, "name": "The parts"},
         {"id": 2, "name": "Journeys"},
-        {"id": 3, "name": "Rules and why"}
+        {"id": 3, "name": "Rules and why"},
+        {"id": 4, "name": "Asked for", "asked": true}
       ],
       "lessons": [
         {
@@ -286,6 +290,69 @@ window.COURSE = {
             {"type": "one", "level": 2, "from": "s5", "question": "Which of these log lines breaks a rule?", "options": ["parcel 812 registered at /pp/en/shops/amsterdam/parcels/812/handover/confirmation/", "hand-over recorded for parcel 812", "checked code KQ7M2X9P for parcel 812", "night job removed 3 parcels"], "answer": 2, "why": "It writes a code to a log. Rule 2: a code is a secret. An address such as /pp/en/shops/amsterdam/parcels/812/handover/confirmation/ holds no code, so it may be logged."}
           ],
           "open_questions": [{"question": "Why does the Night job run at 02:00?", "where": "jobs/night.py"}]
+        },
+        {
+          "id": "asked-shelf", "step": 4, "title": "How a parcel gets its place on the shelf",
+          "asked": {"question": "How does a new parcel get its place on the shelf?", "parts": ["shelf-planner"], "depth": 1, "quiz": false, "on": "2026-12-04"},
+          "minutes": {"1": 2},
+          "parts": ["shelf-planner", "api"],
+          "promise": "You know who picks a new parcel’s place on the shelf, and what happens when the shelf is full.",
+          "picture": {"kind": "flow", "caption": "A new parcel finds its place.", "steps": [
+            {"part": "counter-app", "text": "The assistant registers a new parcel"},
+            {"part": "api", "text": "The API asks for a free place"},
+            {"part": "shelf-planner", "text": "The Shelf planner picks one and keeps it"}]},
+          "sections": [
+            {"id": "s1", "level": 1, "kind": "text", "heading": "The Shelf planner picks the place",
+             "text": "When the assistant registers a parcel, the [[API]] asks the Shelf planner for a free place. The Shelf planner picks one and keeps it for that parcel until it is handed over.",
+             "claims": ["The API asks the Shelf planner for a free place when a parcel is registered.", "A parcel keeps its place until it is handed over."],
+             "evidence": [{"path": "api/shelf.py", "quote": "def free_place(shop):  # asked by the API for every new parcel"}],
+             "check": "supported"},
+            {"id": "s2", "level": 1, "kind": "example", "heading": "A full shelf says so at the counter",
+             "text": "A small shop has 40 places. The 41st parcel of the day gets no place. The Counter app then says the shelf is full, and the assistant keeps the parcel aside.",
+             "claims": ["A parcel that finds no free place gets none.", "The Counter app says when the shelf is full."],
+             "evidence": [{"path": "api/shelf.py", "quote": "if not places:\n    raise ShelfFull(shop)"}],
+             "check": "supported"},
+            {"id": "s3", "level": 1, "kind": "rule", "heading": "No screen frees a place by hand",
+             "text": "A place comes free when its parcel is handed over, or when the Night job removes a parcel whose code ran out. No screen and no other job frees a place.",
+             "claims": ["A place comes free when its parcel is handed over or removed by the Night job.", "No screen frees a place by hand."],
+             "evidence": [{"path": "docs/decisions/003-one-deleter.md", "quote": "# 3. Only the Night job deletes"}],
+             "check": "supported"}
+          ],
+          "terms": {},
+          "open_questions": []
+        },
+        {
+          "id": "asked-texts", "step": 4, "title": "The link to the text and email service",
+          "asked": {"question": "", "parts": ["text-service-link"], "depth": 2, "quiz": true, "on": "2026-12-05"},
+          "commit": "7d3b5e8",
+          "minutes": {"1": 2, "2": 3},
+          "parts": ["text-service-link", "notifier"],
+          "promise": "You know what the link to the outside text and email service does, and what happens when that service is down.",
+          "picture": {"kind": "map", "caption": "The two parts of this lesson, lit up on the map.", "parts": ["notifier", "text-service-link"]},
+          "sections": [
+            {"id": "s1", "level": 1, "kind": "text", "heading": "One part talks to the outside service",
+             "text": "The Notifier does not know which company delivers texts and emails. It hands each message to the Text and email service link, and only that link talks to the outside service.",
+             "claims": ["The Notifier hands each message to the Text and email service link.", "Only the Text and email service link talks to the outside service."],
+             "evidence": [{"path": "workers/providers/__init__.py", "quote": "# the only code that talks to the outside text and email service"}],
+             "check": "supported"},
+            {"id": "s2", "level": 1, "kind": "example", "heading": "A text that cannot go out waits",
+             "text": "The outside service is down for a minute. The link reports the failure, the Notifier puts the message back in the [[Queue]], and it is tried again later.",
+             "claims": ["When the outside service fails, the Notifier puts the message back in the Queue.", "A message put back in the Queue is tried again later."],
+             "evidence": [{"path": "workers/notifier.py", "quote": "if not send(message) and message.tries < MAX_TRIES:\n        queue.back(message)"}],
+             "check": "supported"},
+            {"id": "s3", "level": 2, "kind": "text", "heading": "Another company means one part changes",
+             "text": "To move to another text or email company, only the link changes. The Notifier, the Queue and the screens stay as they are, because none of them knows the company.",
+             "claims": ["Moving to another text or email company changes only the Text and email service link."],
+             "evidence": [{"path": "workers/providers/__init__.py", "quote": "# swap the provider here; nothing else needs to change"}],
+             "check": "supported", "commit": "b81f04c"}
+          ],
+          "terms": {},
+          "quiz": [
+            {"type": "one", "level": 1, "from": "s1", "test": true, "question": "Which part talks to the outside text and email service?", "options": ["The Notifier", "The Text and email service link", "The Queue", "The API"], "answer": 1, "why": "Only the link talks to the outside service. The Notifier hands it each message."},
+            {"type": "part", "level": 1, "from": "s2", "question": "The outside service is down. Which part holds the message until it is tried again?", "answer": "queue", "why": "The Notifier puts the message back in the Queue."},
+            {"type": "one", "level": 2, "from": "s3", "question": "The project moves to another text company. What has to change?", "options": ["Only the Text and email service link", "The Notifier and the Queue", "Every screen", "The Database"], "answer": 0, "why": "None of the other parts knows the company, so only the link changes."}
+          ],
+          "open_questions": []
         }
       ],
       "weeks": [
@@ -351,13 +418,14 @@ window.COURSE = {
         {"type": "one", "level": 1, "from": "s1", "test": true, "lesson": "screens", "question": "What does the Shop page show for a right code?", "options": ["What is in the parcel", "Ready, or not yet", "The sender’s name", "The assistant’s name"], "answer": 1, "why": "Only ready or not yet. Nothing about the parcel itself."},
         {"type": "one", "level": 1, "from": "s3", "test": true, "lesson": "codes", "question": "What does the Database keep of a code?", "options": ["The code", "Its fingerprint", "The first two characters", "Nothing at all"], "answer": 1, "why": "Only the fingerprint. The code itself is never stored."},
         {"type": "part", "level": 1, "from": "s2", "test": true, "lesson": "journey", "question": "Which part sends the code to the customer?", "answer": "notifier", "why": "The Notifier takes the message from the Queue and sends it."},
-        {"type": "one", "level": 1, "from": "s4", "test": true, "lesson": "rules", "question": "Which part may delete a parcel?", "options": ["The Counter app", "The API", "The Night job", "Any of them"], "answer": 2, "why": "Rule 3: only the Night job deletes."}
+        {"type": "one", "level": 1, "from": "s4", "test": true, "lesson": "rules", "question": "Which part may delete a parcel?", "options": ["The Counter app", "The API", "The Night job", "Any of them"], "answer": 2, "why": "Rule 3: only the Night job deletes."},
+        {"type": "one", "level": 1, "from": "s1", "test": true, "lesson": "asked-texts", "question": "Which part talks to the outside text and email service?", "options": ["The Notifier", "The Text and email service link", "The Queue", "The API"], "answer": 1, "why": "Only the link talks to the outside service. The Notifier hands it each message."}
       ],
       "report": {
-        "lessons": 5, "parts": 19, "parts_with_a_lesson": 10,
-        "claims": 60, "supported": 52, "partly": 3, "wrong": 1, "not_found": 2,
+        "lessons": 7, "parts": 19, "parts_with_a_lesson": 12,
+        "claims": 71, "supported": 63, "partly": 3, "wrong": 1, "not_found": 2,
         "unchecked": 2, "resolved": 4,
-        "questions": 27, "questions_checked": 26, "questions_ok": 25, "questions_resolved": 1,
+        "questions": 30, "questions_checked": 29, "questions_ok": 28, "questions_resolved": 1,
         "open_questions": [
           {"lesson": "screens", "question": "Can the assistant phone a customer from a parcel row, through `call_customer_about_parcel_waiting_at_the_counter()`?", "where": "counter/src/screens/customer-list/call-customer-from-parcel-row.tsx"},
           {"lesson": "journey", "question": "How long does the Notifier wait between two tries?", "where": "workers/notifier.py"},
